@@ -72,10 +72,17 @@ manabars/
 │   │       └── vendors/    # adapter · fetch · parser por proveedor
 │   └── platforms/
 │       ├── gnome/          # Extensión GNOME Shell 50 (GJS) — MVP
+│       │   └── design/     # mockup.html — diseño de referencia a respetar
 │       ├── windows/        # App/widget Windows 11
+│       │   └── design/     # mockup.html
 │       └── macos/          # App/widget macOS
+│           └── design/     # mockup.html
 └── docs/
 ```
+
+> Los `design/mockup.html` de cada plataforma son la **fuente de verdad visual**: la
+> implementación de cada UI debe respetarlos. Son HTML autocontenidos, previsualizables en
+> el navegador.
 
 La clave del diseño: todo lo que es **oauth + vendors (adapter/fetch/parser)** vive en `core`
 y es importable tanto por GJS (GNOME) como por Node/Electron/Tauri (Windows/Mac). Cada
