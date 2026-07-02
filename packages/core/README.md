@@ -1,4 +1,4 @@
-# @ai-usage-hud/core
+# @manabars/core
 
 Núcleo reutilizable del widget. **No contiene UI ni dependencias de ningún escritorio.**
 Debe poder importarse tanto desde GJS (GNOME) como desde Node/Electron/Tauri (Windows/macOS).

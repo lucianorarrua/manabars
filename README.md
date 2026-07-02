@@ -1,7 +1,8 @@
-# ai-usage-hud
+# manabars
 
 Widget personal para monitorear el **uso de tus planes de IA** (Claude y Codex) directamente
-desde el escritorio, en tiempo real. Inspirado en
+desde el escritorio, en tiempo real. Cada proveedor es una **barra de maná**: la ves vaciarse
+a medida que consumís tu cupo. Inspirado en
 [wilfison/ai-usagebar](https://github.com/wilfison/ai-usagebar), pero rediseñado con un
 **core multiplataforma** reutilizable y una **UI independiente por sistema operativo / escritorio**.
 
@@ -63,7 +64,7 @@ clientes oficiales, y las refresca cuando expiran.
 ## Estructura del repo
 
 ```
-ai-usage-hud/
+manabars/
 ├── packages/
 │   ├── core/               # Lógica reutilizable, sin UI
 │   │   └── src/
