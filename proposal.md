@@ -1,4 +1,4 @@
-# Propuesta técnica — manabars
+# Propuesta técnica — ManaBars
 
 > Estado: **borrador de diseño** · No hay implementación todavía.
 > Última actualización: 2026-07-02
@@ -11,7 +11,7 @@ Codex) directamente desde el escritorio, en tiempo real. Cada proveedor se repre
 
 El proyecto de referencia, [wilfison/ai-usagebar](https://github.com/wilfison/ai-usagebar), lo
 resuelve como una extensión de GNOME Shell en GJS, pero **mezcla la lógica de negocio con la UI
-de GNOME**. `manabars` toma la misma idea y los mismos mecanismos de autenticación, pero con una
+de GNOME**. `ManaBars` toma la misma idea y los mismos mecanismos de autenticación, pero con una
 arquitectura pensada para **reutilizar la lógica** en varios sistemas operativos manteniendo una
 **UI nativa y eficiente por plataforma**.
 

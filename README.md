@@ -1,4 +1,4 @@
-# manabars
+# ManaBars
 
 Widget personal para monitorear el **uso de tus planes de IA** (Claude y Codex) directamente
 desde el escritorio, en tiempo real. Cada proveedor es una **barra de maná**: la ves vaciarse
