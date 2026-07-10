@@ -1,0 +1,40 @@
+/**
+ * Static configuration passed once to `createManabars`. Per-poll options live on
+ * `getSnapshot`. See ADR 0005.
+ */
+
+export interface Thresholds {
+  /** usedPct at/above which an item is `warn`. */
+  warnPct: number;
+  /** usedPct at/above which an item is `exhausted`. */
+  exhaustedPct: number;
+  /** Pace tolerance band, in percentage points, around "on-track". */
+  paceTolerancePct: number;
+}
+
+export interface ManabarsConfig {
+  providers: string[];
+  credentialPaths?: {
+    anthropic?: string;
+    openai?: string;
+  };
+  minIntervalSec: number;
+  thresholds?: Partial<Thresholds>;
+}
+
+/** Sensible defaults (ADR 0005): warn 80%, exhausted 100%, pace tolerance ±5%. */
+export const DEFAULT_THRESHOLDS: Thresholds = {
+  warnPct: 80,
+  exhaustedPct: 100,
+  paceTolerancePct: 5,
+};
+
+export const DEFAULT_CREDENTIAL_PATHS = {
+  anthropic: "~/.claude/.credentials.json",
+  openai: "~/.codex/auth.json",
+} as const;
+
+/** Resolve partial thresholds against the defaults. */
+export function resolveThresholds(partial?: Partial<Thresholds>): Thresholds {
+  return { ...DEFAULT_THRESHOLDS, ...partial };
+}

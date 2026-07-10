@@ -29,6 +29,9 @@ the fields it has; the UI renders only what is present.**
 - **UsageItem** — one measured quota = one mana bar. The unit of the contract.
   A generic item (open `kind`), not a fixed named field, so any dimension a
   provider exposes flows through without a contract change. Fields:
+  - **id** — stable list key (`"anthropic:weekly:sonnet"`); lets the UI key list
+    rendering and animations across polls.
+  - **label** — human-readable name for the bar (`"Weekly · Sonnet"`).
   - **kind** — open discriminator: `"session"`, `"weekly"`, `"credits"`, …
   - **model** — the specific model a quota applies to (`"claude-sonnet-4-5"`,
     `"claude-fable-5"`); `null` means an aggregate across models.
