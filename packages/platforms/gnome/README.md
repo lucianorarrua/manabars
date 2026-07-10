@@ -38,10 +38,15 @@ core + presenter straight into `extension.js` / `prefs.js` (the shell's `gi://*`
 pnpm --filter @manabars/core build     # produce the core's dist the bundler reads
 pnpm --filter @manabars/gnome build    # → dist-ext/ (installable extension)
 
-# install into the user extensions dir, then log out/in (or nested shell)
+# install into the user extensions dir, then reload the shell (log out/in on
+# Wayland; GNOME 50 dropped --nested — use a headless --virtual-monitor session
+# to test without touching your desktop). See the root README for the dev loop.
 cp -r dist-ext/. ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io/
 gnome-extensions enable manabars@lucianorarrua.github.io
 ```
+
+For the watch-based dev loop and its gotchas, see the root
+[README → Desarrollo local (GNOME)](../../../README.md#desarrollo-local-gnome).
 
 ## Test & typecheck
 

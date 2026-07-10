@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
 export const OUT = join(ROOT, "dist-ext");
-export const UUID = "manabars@lucianorarrua.github.io";
 
 /**
  * esbuild options. GJS can't resolve node_modules or transpile TypeScript, so we

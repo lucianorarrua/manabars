@@ -108,43 +108,51 @@ pnpm --filter @manabars/gnome test        # presenter (Vitest)
 pnpm --filter @manabars/gnome typecheck
 ```
 
-### Hot reload (shell anidado) — lo más parecido a una web
+### Ciclo de desarrollo
 
-GNOME **no** recarga en caliente como una web: la extensión se carga una sola vez
-y en Wayland no se puede reiniciar el shell en vivo. El modo `dev` se acerca todo
-lo posible — reconstruye con esbuild en cada guardado y **reinicia un GNOME Shell
-anidado** (una ventana aparte, aislada de tu sesión real):
+No hay hot reload estilo web: GNOME Shell carga el JS de la extensión **una sola
+vez** por sesión y, en Wayland, no se puede reiniciar el shell en vivo. El flujo
+real es **watch (rebuild al guardar) + reiniciar el shell** para ver los cambios.
+
+**1. Instalar una vez** (symlink, así cada rebuild se refleja solo):
+
+```bash
+pnpm --filter @manabars/gnome build
+ln -s "$PWD/packages/platforms/gnome/dist-ext" \
+      ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io
+```
+
+**2. Watch** en una terminal (reconstruye `dist-ext/` en cada guardado, sin
+efectos secundarios):
 
 ```bash
 pnpm --filter @manabars/gnome dev
 ```
 
-Qué hace: symlinkea `dist-ext/` en `~/.local/share/gnome-shell/extensions/`,
-habilita la extensión y levanta `gnome-shell --nested --wayland`. Editás algo en
-`src/`, guardás → rebuild → la ventana anidada se reinicia con el código nuevo.
-`Ctrl+C` corta todo.
+**3. Recargar el shell** para que tome el código nuevo (elegí uno):
 
-- `pnpm --filter @manabars/gnome dev -- --no-shell` → solo watch + rebuild (vos
-  manejás el shell por tu cuenta).
-- El render se compara contra `packages/platforms/gnome/design/mockup.html` y
-  `design/manabars-orb.svg` (ver [AGENTS.md](AGENTS.md), regla de fidelidad).
+- **Sesión real (Wayland):** cerrá sesión y volvé a entrar. Luego:
+  ```bash
+  gnome-extensions enable manabars@lucianorarrua.github.io
+  gnome-extensions prefs  manabars@lucianorarrua.github.io
+  ```
+- **Sesión headless** aislada, sin tocar tu escritorio (GNOME 50 quitó
+  `--nested`; su reemplazo es un compositor headless con monitor virtual):
+  ```bash
+  dbus-run-session -- gnome-shell --headless --virtual-monitor 1400x900
+  ```
+  No tiene ventana propia: mirala conectándote con GNOME Remote Desktop (RDP/VNC)
+  o con el flujo de capturas de [AGENTS.md](AGENTS.md).
 
-### Probar en tu sesión real
+> **Gotcha:** si matás el shell a la fuerza, deja el archivo
+> `gnome-shell-disable-extensions` en `$XDG_RUNTIME_DIR` y en el siguiente arranque
+> entra en *safe mode* (desactiva todas las extensiones). Borralo antes de
+> relanzar: `rm -f "$XDG_RUNTIME_DIR/gnome-shell-disable-extensions"`.
 
-```bash
-pnpm --filter @manabars/gnome build
-cp -r packages/platforms/gnome/dist-ext/. \
-      ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io/
-# Wayland: cerrá sesión y volvé a entrar para que el shell escanee la extensión; luego:
-gnome-extensions enable manabars@lucianorarrua.github.io
-gnome-extensions prefs  manabars@lucianorarrua.github.io
-```
-
-Logs: `journalctl --user -f | grep -i manabars`.
-
-> `dev` deja la extensión en `enabled-extensions`, así que también aparecerá en tu
-> sesión real tras el próximo login. Para sacarla:
-> `gnome-extensions disable manabars@lucianorarrua.github.io`.
+Logs: `journalctl --user -f | grep -i manabars`. El render se compara contra
+`packages/platforms/gnome/design/mockup.html` y `design/manabars-orb.svg`
+([AGENTS.md](AGENTS.md), regla de fidelidad). La lógica pura (el *presenter*) se
+cubre con Vitest; para sacar la extensión: `gnome-extensions disable <uuid>`.
 
 ## Diseño y decisiones
 
