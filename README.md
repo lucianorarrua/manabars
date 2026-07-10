@@ -56,7 +56,7 @@ clientes oficiales, y las refresca cuando expiran.
 | Proveedor | Fuente de credenciales | Notas |
 |-----------|------------------------|-------|
 | **Claude (Anthropic)** | `~/.claude/.credentials.json` | Credenciales OAuth. El core refresca el access token expirado y reescribe el archivo. Ruta configurable. |
-| **Codex (OpenAI)** | `~/.codex/auth.json` | Credenciales OAuth. Opcionalmente `OPENAI_ADMIN_KEY` (env) para consultas de uso a nivel organización. Ruta configurable. |
+| **Codex (OpenAI)** | `~/.codex/auth.json` | Credenciales OAuth (mismo token que usa el CLI de Codex contra el backend de ChatGPT). Ruta configurable. |
 
 > Las credenciales **nunca** se copian, loguean ni envían a ningún lado salvo al endpoint de
 > uso del propio proveedor. Sin telemetría.
@@ -87,6 +87,12 @@ manabars/
 La clave del diseño: todo lo que es **oauth + vendors (adapter/fetch/parser)** vive en `core`
 y es importable tanto por GJS (GNOME) como por Node/Electron/Tauri (Windows/Mac). Cada
 plataforma sólo aporta la capa de presentación.
+
+## Diseño y decisiones
+
+- [`proposal.md`](proposal.md) — propuesta técnica (arquitectura, stack, porqués).
+- [`CONTEXT.md`](CONTEXT.md) — glosario del dominio (vocabulario compartido).
+- [`docs/adr/`](docs/adr/) — decisiones de arquitectura (ADRs), una por decisión.
 
 ## Roadmap
 

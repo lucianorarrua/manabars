@@ -87,44 +87,62 @@ sidecar** que emite JSON.
 | `HttpClient` | GET a endpoints de uso con Bearer | `libsoup` (Soup) | `fetch`/runtime del sidecar |
 | `Clock`/`Scheduler` | polling + expiración de token | `GLib.timeout_add` | timers del runtime |
 | `SettingsStore` | config (rutas, intervalo, proveedores) | `GSettings`/gschema | archivo/registro nativo |
+| `CacheStore` | último snapshot bueno por proveedor (fallback + staleness) | `Gio`/archivo | archivo en cache dir |
 | `Logger` | logs sin filtrar tokens | `console`/journal | stderr |
 
 ## 5. El contrato: `UsageSnapshot`
 
 Es **el modelo normalizado que todas las UIs pintan** y lo único que el core expone hacia afuera.
-Derivado de lo que muestran los mockups (por proveedor: plan, ventana de **sesión** y ventana
-**semanal**, cada una con `%` y tiempo de reset, más un indicador de **ritmo**):
+En vez de campos fijos por ventana (`session`/`weekly`/…), es una **lista genérica de items**
+(`kind` abierto): cada proveedor completa los items que tiene, y la UI renderiza solo lo presente.
+Cada `UsageItem` es **una barra de maná**. Una sola interfaz cubre tanto porcentajes como cantidades
+(créditos, mensajes) vía `display` + `used/limit/unit`.
 
 ```ts
-type Provider = 'anthropic' | 'openai'
+type Pace = {
+  state: 'ahead' | 'on-track' | 'behind'
+  deltaPct: number
+}
 
-type UsageWindow = {
-  kind: 'session' | 'weekly'
-  usedPct: number          // 0–100 → el "llenado" de la barra de maná
-  resetAt: string | null   // ISO 8601; la UI formatea "3h12m", etc.
+type UsageItem = {
+  id: string               // stable list key, e.g. "anthropic:weekly:sonnet"
+  kind: string             // open discriminator: "session" | "weekly" | "credits" | ...
+  label: string            // "Weekly · Sonnet"
+  model?: string | null    // "claude-sonnet-4-5"; null = aggregate
+  scope?: string | null    // "code-review"; null = general
+  display: 'percent' | 'amount'
+  usedPct: number | null   // 0–100, llena la barra; null solo para items sin tope
+  used?: number | null     // cantidad consumida (display: "amount")
+  limit?: number | null    // tope; null = sin tope
+  unit?: string | null     // "USD" | "credits" | "messages" | ...
+  resetsAt: string | null  // ISO 8601
+  status: 'ok' | 'warn' | 'exhausted'
+  pace?: Pace | null        // calculado por el core
 }
 
 type ProviderUsage = {
-  provider: Provider
+  provider: string         // "anthropic" | "openai"
   label: string            // "Claude", "Codex"
-  plan: string | null      // "Plan Pro", ...
-  windows: UsageWindow[]   // p.ej. [session, weekly]
-  pace?: {                 // "por encima del ritmo · +11%"
-    state: 'ahead' | 'on-track' | 'behind'
-    deltaPct: number
-  }
-  status: 'ok' | 'warn' | 'exhausted' | 'error'
-  error?: string
+  plan: string | null      // "Pro 5x", "ChatGPT Plus"
+  items: UsageItem[]
+  status: 'ok' | 'warn' | 'exhausted' | 'error'  // roll-up: peor item, o "error"
+  stale: boolean           // items son cache de fallback (último fetch falló)
+  fetchedAt: string        // ISO 8601; cuándo se trajeron realmente los items
+  error?: string | null
 }
 
 type UsageSnapshot = {
+  version: number          // versión de contrato para los consumidores JSON (sidecar)
   generatedAt: string      // ISO 8601
   providers: ProviderUsage[]
 }
 ```
 
-> Este contrato es **provisional** y se refinará contra los `design/mockup.html` de cada
-> plataforma antes de codear.
+> Contrato **fijado**. El porqué, el glosario campo por campo y las decisiones que lo moldearon
+> están en [`CONTEXT.md`](CONTEXT.md) y en los ADRs
+> [`0001`](docs/adr/0001-usage-snapshot-contract.md),
+> [`0003`](docs/adr/0003-core-owned-cache-and-staleness.md) y
+> [`0005`](docs/adr/0005-core-public-api.md).
 
 ## 6. Autenticación
 
@@ -134,7 +152,13 @@ cuando expiran.
 | Proveedor | Fuente | Notas |
 |---|---|---|
 | **Claude (Anthropic)** | `~/.claude/.credentials.json` | Credenciales OAuth. Se refresca el access token expirado (decodificando `exp` del JWT) y se reescribe el archivo. Ruta configurable. |
-| **Codex (OpenAI)** | `~/.codex/auth.json` | Credenciales OAuth. Opcional `OPENAI_ADMIN_KEY` (env) para consultas de uso a nivel organización. Ruta configurable. |
+| **Codex (OpenAI)** | `~/.codex/auth.json` | Credenciales OAuth del CLI de Codex (backend de ChatGPT). Refresh proactivo y reescritura del archivo. Ruta configurable. |
+
+> **Write-back:** al refrescar, el core reescribe el token en el mismo archivo del CLI
+> (escritura atómica), manteniéndolo como fuente única para no romper el login del CLI oficial.
+> Detalle y riesgos en [ADR 0002](docs/adr/0002-credential-write-back.md).
+> Los endpoints de uso son **no documentados y de primera parte** (ver
+> [ADR 0006](docs/adr/0006-undocumented-first-party-endpoints.md)).
 
 - Las credenciales **nunca** se copian, loguean ni transmiten a ningún lado salvo al endpoint de
   uso del propio proveedor (HTTPS).
@@ -236,11 +260,15 @@ core (lógica pura, altamente testeable, con puertos mockeados); GitHub Actions 
 
 ## 13. Preguntas abiertas
 
-- Endpoints y forma exacta de la respuesta de uso de cada proveedor (a confirmar contra
-  `ai-usagebar` y/o inspección real).
-- Formato final de `resetAt` y cálculo del indicador de **ritmo** (*pace*).
-- Mecanismo de config del sidecar en Win/Mac (archivo vs registro/preferences).
-- Estrategia de firma/notarización en macOS y Windows si se distribuyera más allá de uso personal.
+- ~~Endpoints y forma exacta de la respuesta de cada proveedor~~ → **resueltos** (investigación
+  de `ai-usagebar`): Claude `GET /api/oauth/usage` + header beta; OpenAI
+  `chatgpt.com/backend-api/wham/usage`.
+- ~~Formato de `resetAt` y cálculo del *pace*~~ → **resueltos**: ISO 8601; pace stateless
+  (usado vs. fracción de ventana transcurrida, tolerancia ±5%).
+- ~~Mecanismo de config del sidecar~~ → **resuelto**: flags CLI + env, JSON por stdout
+  (ver [ADR 0004](docs/adr/0004-platform-delivery.md)).
+- **Abierto:** firma/notarización en macOS y Windows si se distribuyera más allá de uso
+  personal (fuera del MVP GNOME).
 
 ## Créditos
 
