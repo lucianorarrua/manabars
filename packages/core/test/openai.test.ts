@@ -50,6 +50,9 @@ describe("codex/openai provider complete (#4)", () => {
           }
           throw new Error(`unexpected http get: ${request.url}`);
         },
+        post: async () => {
+          throw new Error("no refresh expected");
+        },
       },
     });
     const snapshot = await createManabars({ ports, config: { ...bothConfig, providers: ["openai"] } }).getSnapshot();

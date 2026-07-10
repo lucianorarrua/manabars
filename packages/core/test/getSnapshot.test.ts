@@ -61,6 +61,7 @@ describe("getSnapshot — walking skeleton (Claude session bar)", () => {
         return (await import("./fixtures.js")).ANTHROPIC_CREDENTIALS;
       },
       writeFile: ports.fs.writeFile,
+      rename: ports.fs.rename,
     };
     const manabars = createManabars({
       ports: { ...ports, fs },
@@ -104,7 +105,12 @@ describe("anthropic provider complete (#3)", () => {
 
   it("rolls provider status up to the worst item", async () => {
     const { ports } = makePorts({
-      http: { get: async () => ({ status: 200, body: ANTHROPIC_USAGE_HIGH }) },
+      http: {
+        get: async () => ({ status: 200, body: ANTHROPIC_USAGE_HIGH }),
+        post: async () => {
+          throw new Error("no refresh expected");
+        },
+      },
     });
     const snapshot = await createManabars({ ports, config }).getSnapshot();
     const anthropic = snapshot.providers.find((p) => p.provider === "anthropic")!;

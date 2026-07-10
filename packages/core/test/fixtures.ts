@@ -38,6 +38,29 @@ export const OPENAI_CREDENTIALS = JSON.stringify({
   },
 });
 
+/** A Claude credentials file whose access token has already expired. */
+export const ANTHROPIC_CREDENTIALS_EXPIRED = JSON.stringify({
+  claudeAiOauth: {
+    accessToken: "stale-access-token",
+    refreshToken: "old-refresh-token",
+    expiresAt: 1000, // 1970 — long expired
+    scopes: ["user:inference"],
+    subscriptionType: "pro",
+    rateLimitTier: "default_pro_5x",
+  },
+});
+
+/** A Codex credentials file whose access token has already expired. */
+export const OPENAI_CREDENTIALS_EXPIRED = JSON.stringify({
+  tokens: {
+    access_token: "stale-openai-access-token",
+    refresh_token: "old-openai-refresh-token",
+    id_token: "old-openai-id-token",
+    account_id: "acct_fixture_123",
+    expires_at: "2000-01-01T00:00:00Z",
+  },
+});
+
 /** Unix-seconds reset instant shared by the Codex usage windows (2026-07-09T18:00:00Z). */
 export const OPENAI_RESET_UNIX = 1783620000;
 
@@ -94,6 +117,9 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
       writeFile: async () => {
         throw new Error("no write expected in this test");
       },
+      rename: async () => {
+        throw new Error("no rename expected in this test");
+      },
     },
     http: {
       get: async (request) => {
@@ -101,6 +127,9 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
         if (request.url.includes("anthropic.com")) return { status: 200, body: ANTHROPIC_USAGE };
         if (request.url.includes("chatgpt.com")) return { status: 200, body: OPENAI_USAGE };
         throw new Error(`unexpected http get: ${request.url}`);
+      },
+      post: async (request) => {
+        throw new Error(`no token refresh expected in this test: ${request.url}`);
       },
     },
     clock: { now: () => FIXED_NOW },

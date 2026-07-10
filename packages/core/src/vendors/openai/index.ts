@@ -1,5 +1,5 @@
 import type { ProviderUsage } from "../../contract.js";
-import { deriveOpenAIPlan, readOpenAICredentials } from "../../oauth/openai.js";
+import { deriveOpenAIPlan, loadFreshOpenAICredentials } from "../../oauth/openai.js";
 import { rollUpStatus } from "../../status.js";
 import type { ProviderContext } from "../types.js";
 import { fetchOpenAIUsage } from "./client.js";
@@ -11,9 +11,9 @@ import { parseOpenAIUsage } from "./parser.js";
  * the status (reusing the shared roll-up). No refresh, cache, or pace yet.
  */
 export async function buildOpenAIProvider(ctx: ProviderContext): Promise<ProviderUsage> {
-  const credentials = await readOpenAICredentials(ctx.ports.fs, ctx.credentialPath);
-  const raw = await fetchOpenAIUsage(ctx.ports.http, credentials.accessToken, credentials.accountId);
   const now = ctx.ports.clock.now();
+  const credentials = await loadFreshOpenAICredentials(ctx.ports, ctx.credentialPath, now);
+  const raw = await fetchOpenAIUsage(ctx.ports.http, credentials.accessToken, credentials.accountId);
   const items = parseOpenAIUsage(raw, ctx.thresholds, now);
 
   return {

@@ -40,7 +40,12 @@ describe("pace computation (#5)", () => {
       },
     });
     const { ports } = makePorts({
-      http: { get: async () => ({ status: 200, body }) },
+      http: {
+        get: async () => ({ status: 200, body }),
+        post: async () => {
+          throw new Error("no refresh expected");
+        },
+      },
     });
     const snapshot = await createManabars({ ports, config: { providers: ["openai"], minIntervalSec: 300 } }).getSnapshot();
     const session = snapshot.providers[0]!.items.find((i) => i.id === "openai:session")!;

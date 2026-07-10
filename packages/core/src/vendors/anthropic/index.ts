@@ -1,5 +1,5 @@
 import type { ProviderUsage } from "../../contract.js";
-import { deriveAnthropicPlan, readAnthropicCredentials } from "../../oauth/anthropic.js";
+import { deriveAnthropicPlan, loadFreshAnthropicCredentials } from "../../oauth/anthropic.js";
 import { rollUpStatus } from "../../status.js";
 import type { ProviderContext } from "../types.js";
 import { fetchAnthropicUsage } from "./client.js";
@@ -11,9 +11,9 @@ import { parseAnthropicUsage } from "./parser.js";
  * No refresh, cache, or pace yet — those land in later tickets.
  */
 export async function buildAnthropicProvider(ctx: ProviderContext): Promise<ProviderUsage> {
-  const credentials = await readAnthropicCredentials(ctx.ports.fs, ctx.credentialPath);
-  const raw = await fetchAnthropicUsage(ctx.ports.http, credentials.accessToken);
   const now = ctx.ports.clock.now();
+  const credentials = await loadFreshAnthropicCredentials(ctx.ports, ctx.credentialPath, now);
+  const raw = await fetchAnthropicUsage(ctx.ports.http, credentials.accessToken);
   const items = parseAnthropicUsage(raw, ctx.thresholds, now);
 
   return {

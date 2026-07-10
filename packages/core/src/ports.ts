@@ -9,11 +9,18 @@
 export interface FileSystem {
   readFile(path: string): Promise<string>;
   writeFile(path: string, data: string): Promise<void>;
+  /** Rename/replace a path — the atomic step of a temp-file write-back. */
+  rename(from: string, to: string): Promise<void>;
 }
 
 export interface HttpRequest {
   url: string;
   headers?: Record<string, string>;
+}
+
+export interface HttpPostRequest extends HttpRequest {
+  /** Raw request body (e.g. a JSON string). */
+  body?: string;
 }
 
 export interface HttpResponse {
@@ -22,9 +29,10 @@ export interface HttpResponse {
   body: string;
 }
 
-/** GET usage endpoints with a Bearer token. */
+/** GET usage endpoints with a Bearer token; POST token refreshes. */
 export interface HttpClient {
   get(request: HttpRequest): Promise<HttpResponse>;
+  post(request: HttpPostRequest): Promise<HttpResponse>;
 }
 
 /** Current time — injected so tests are deterministic and token expiry is testable. */
