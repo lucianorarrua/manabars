@@ -23,7 +23,7 @@ echo "$all" | jq -r '
       | ( $trailer | join(" ")
           | [ scan("#[0-9]+") | ltrimstr("#") | tonumber ] ) as $blk
       | { number: $i.number, title: $i.title,
-          pending: [ $blk[] | select( ($closed | index(.)) | not ) ] }
+          pending: [ $blk[] | select( IN($closed[]) | not ) ] }
     ] as $open
   | ($open | map(select(.pending | length == 0))) as $ready
   | ($open | map(select(.pending | length  > 0))) as $blocked
