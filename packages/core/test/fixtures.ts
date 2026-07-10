@@ -27,6 +27,49 @@ export const ANTHROPIC_USAGE_HIGH = JSON.stringify({
   seven_day_sonnet: { utilization: 23, resets_at: "2026-07-14T00:00:00Z" },
 });
 
+/** A valid Codex credentials file, as written by the Codex CLI. */
+export const OPENAI_CREDENTIALS = JSON.stringify({
+  tokens: {
+    access_token: "fixture-openai-access-token",
+    refresh_token: "fixture-openai-refresh-token",
+    id_token: "fixture-openai-id-token",
+    account_id: "acct_fixture_123",
+    expires_at: "2100-01-01T00:00:00Z",
+  },
+});
+
+/** Unix-seconds reset instant shared by the Codex usage windows. */
+export const OPENAI_RESET_UNIX = 1783015200;
+
+/** A trimmed but real-shaped `wham/usage` response. */
+export const OPENAI_USAGE = JSON.stringify({
+  plan_type: "plus",
+  rate_limit: {
+    primary_window: { used_percent: 55, reset_at: OPENAI_RESET_UNIX, limit_window_seconds: 18000 },
+    secondary_window: { used_percent: 30, reset_at: OPENAI_RESET_UNIX, limit_window_seconds: 604800 },
+  },
+  code_review_rate_limit: {
+    primary_window: { used_percent: 12, reset_at: OPENAI_RESET_UNIX, limit_window_seconds: 604800 },
+  },
+  credits: {
+    balance: 12.5,
+    has_credits: true,
+    unlimited: false,
+    approx_local_messages: [10, 20],
+    approx_cloud_messages: [5, 8],
+  },
+});
+
+/** Same shape but the plan is on unlimited credits. */
+export const OPENAI_USAGE_UNLIMITED = JSON.stringify({
+  plan_type: "pro",
+  rate_limit: {
+    primary_window: { used_percent: 40, reset_at: OPENAI_RESET_UNIX, limit_window_seconds: 18000 },
+    secondary_window: { used_percent: 20, reset_at: OPENAI_RESET_UNIX, limit_window_seconds: 604800 },
+  },
+  credits: { balance: 0, has_credits: false, unlimited: true },
+});
+
 export const FIXED_NOW = new Date("2026-07-09T14:00:00Z");
 
 /** Record of the HTTP requests the core issued, for assertions. */
@@ -45,16 +88,19 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
     fs: {
       readFile: async (path: string) => {
         if (path.includes(".claude")) return ANTHROPIC_CREDENTIALS;
+        if (path.includes(".codex")) return OPENAI_CREDENTIALS;
         throw new Error(`unexpected readFile: ${path}`);
       },
       writeFile: async () => {
-        throw new Error("skeleton must not write files");
+        throw new Error("no write expected in this test");
       },
     },
     http: {
       get: async (request) => {
         httpLog.requests.push({ url: request.url, headers: request.headers });
-        return { status: 200, body: ANTHROPIC_USAGE };
+        if (request.url.includes("anthropic.com")) return { status: 200, body: ANTHROPIC_USAGE };
+        if (request.url.includes("chatgpt.com")) return { status: 200, body: OPENAI_USAGE };
+        throw new Error(`unexpected http get: ${request.url}`);
       },
     },
     clock: { now: () => FIXED_NOW },

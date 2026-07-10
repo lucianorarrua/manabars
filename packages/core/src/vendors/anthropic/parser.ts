@@ -1,6 +1,6 @@
 import type { UsageItem } from "../../contract.js";
 import type { Thresholds } from "../../config.js";
-import { statusForPct } from "../../status.js";
+import { percentItem } from "../../item.js";
 import type { AnthropicUsageResponse, AnthropicWindow } from "./client.js";
 
 /**
@@ -54,15 +54,13 @@ function toPercentItem(
 ): UsageItem | null {
   if (!window || typeof window.utilization !== "number") return null;
 
-  return {
+  return percentItem({
     id: spec.id,
     kind: spec.kind,
     label: spec.label,
     model: spec.model,
-    scope: null,
-    display: "percent",
     usedPct: window.utilization,
     resetsAt: window.resets_at ?? null,
-    status: statusForPct(window.utilization, thresholds),
-  };
+    thresholds,
+  });
 }
