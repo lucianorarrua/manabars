@@ -88,6 +88,64 @@ La clave del diseño: todo lo que es **oauth + vendors (adapter/fetch/parser)** 
 y es importable tanto por GJS (GNOME) como por Node/Electron/Tauri (Windows/Mac). Cada
 plataforma sólo aporta la capa de presentación.
 
+## Desarrollo local (GNOME)
+
+Requisitos: Node + `pnpm`, y un entorno GNOME Shell 50 para probar la UI
+(las herramientas `gjs`, `glib-compile-schemas`, `gnome-extensions` vienen con él).
+
+```bash
+pnpm install
+pnpm --filter @manabars/core build      # el bundler de la extensión lee el dist del core
+```
+
+### Tests y typecheck (no requieren GNOME)
+
+La lógica pura (el *presenter*, que decide "qué mostrar") es la única capa con
+tests automáticos; el render en St/Cairo/Adw se valida a ojo contra los diseños.
+
+```bash
+pnpm --filter @manabars/gnome test        # presenter (Vitest)
+pnpm --filter @manabars/gnome typecheck
+```
+
+### Hot reload (shell anidado) — lo más parecido a una web
+
+GNOME **no** recarga en caliente como una web: la extensión se carga una sola vez
+y en Wayland no se puede reiniciar el shell en vivo. El modo `dev` se acerca todo
+lo posible — reconstruye con esbuild en cada guardado y **reinicia un GNOME Shell
+anidado** (una ventana aparte, aislada de tu sesión real):
+
+```bash
+pnpm --filter @manabars/gnome dev
+```
+
+Qué hace: symlinkea `dist-ext/` en `~/.local/share/gnome-shell/extensions/`,
+habilita la extensión y levanta `gnome-shell --nested --wayland`. Editás algo en
+`src/`, guardás → rebuild → la ventana anidada se reinicia con el código nuevo.
+`Ctrl+C` corta todo.
+
+- `pnpm --filter @manabars/gnome dev -- --no-shell` → solo watch + rebuild (vos
+  manejás el shell por tu cuenta).
+- El render se compara contra `packages/platforms/gnome/design/mockup.html` y
+  `design/manabars-orb.svg` (ver [AGENTS.md](AGENTS.md), regla de fidelidad).
+
+### Probar en tu sesión real
+
+```bash
+pnpm --filter @manabars/gnome build
+cp -r packages/platforms/gnome/dist-ext/. \
+      ~/.local/share/gnome-shell/extensions/manabars@exomindset.co/
+# Wayland: cerrá sesión y volvé a entrar para que el shell escanee la extensión; luego:
+gnome-extensions enable manabars@exomindset.co
+gnome-extensions prefs  manabars@exomindset.co
+```
+
+Logs: `journalctl --user -f | grep -i manabars`.
+
+> `dev` deja la extensión en `enabled-extensions`, así que también aparecerá en tu
+> sesión real tras el próximo login. Para sacarla:
+> `gnome-extensions disable manabars@exomindset.co`.
+
 ## Diseño y decisiones
 
 - [`proposal.md`](proposal.md) — propuesta técnica (arquitectura, stack, porqués).
