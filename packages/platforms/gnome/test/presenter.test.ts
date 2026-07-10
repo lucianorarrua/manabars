@@ -339,7 +339,7 @@ describe("presenter — popup chrome strings are presenter-owned (#11)", () => {
       snapshot([provider({ provider: "anthropic", items: [percentItem({ id: "s", usedPct: 10 })] })]),
       uiConfig(),
     );
-    expect(view.popup.title).toBe("USO DE IA");
+    expect(view.popup.title).toBe("MANABARS");
     expect(view.popup.refreshLabel).toBe("Actualizar todo");
     expect(view.popup.prefsLabel).toBe("Preferencias");
   });

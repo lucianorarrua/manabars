@@ -9,7 +9,7 @@
 import Adw from "gi://Adw";
 import Gio from "gi://Gio";
 import Gtk from "gi://Gtk";
-import { ExtensionPreferences } from "resource:///org/gnome/shell/extensions/prefs.js";
+import { ExtensionPreferences } from "resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js";
 
 /** Bind an Adw.ComboRow of fixed string values to an enum-typed GSettings key. */
 function bindComboEnum(comboRow, settings, key, values, labels) {

@@ -16,11 +16,29 @@ export interface AnthropicWindow {
   resets_at: string | null;
 }
 
+/**
+ * One entry of the response's `limits` array — the current shape of the usage
+ * endpoint. Model-scoped weekly windows (Fable, Sonnet, …) arrive here with a
+ * `scope.model.display_name`, no longer as fixed top-level `seven_day_<model>`
+ * keys (those are now `null`). `group` buckets the window ("session"/"weekly")
+ * so we can infer its duration; `percent` is the utilization.
+ */
+export interface AnthropicLimit {
+  kind: string;
+  group: string;
+  percent: number;
+  severity?: string;
+  resets_at: string | null;
+  scope: { model?: { id: string | null; display_name: string | null } | null } | null;
+  is_active?: boolean;
+}
+
 /** The raw usage payload. Only the windows the skeleton reads are typed. */
 export interface AnthropicUsageResponse {
   five_hour?: AnthropicWindow;
   seven_day?: AnthropicWindow;
   seven_day_sonnet?: AnthropicWindow;
+  limits?: AnthropicLimit[];
 }
 
 /** GET the usage endpoint with the OAuth Bearer token and beta header. */

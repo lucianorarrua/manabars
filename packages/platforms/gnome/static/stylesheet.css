@@ -16,10 +16,10 @@
 
 /* ---- Popup ---- */
 .manabars-popup {
-  min-width: 320px;
+  min-width: 380px;
 }
 .manabars-header {
-  padding: 4px 4px 10px 4px;
+  padding: 4px 8px 10px 8px;
 }
 .manabars-title {
   font-weight: 700;
@@ -31,9 +31,24 @@
 }
 
 /* ---- Provider row ---- */
+/* The passive wrapper items hold a full-width St.Button; drop the shell's
+   default menu-item padding so the button owns the whole clickable area. */
+.manabars-provider-item {
+  padding: 0;
+}
+/* The clickable accordion header is an St.Button (keeps the popup open on
+   click); strip the theme's button chrome and give it a subtle hover. */
 .manabars-provider-row {
-  padding: 8px 4px;
+  padding: 9px 8px;
   spacing: 8px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  border-radius: 8px;
+}
+.manabars-provider-row:hover,
+.manabars-provider-row:focus {
+  background-color: rgba(128, 128, 128, 0.12);
 }
 .manabars-provider-name {
   font-weight: 700;
@@ -55,7 +70,7 @@
 }
 .manabars-error {
   color: #f66151;
-  padding: 6px 4px;
+  padding: 6px 8px;
 }
 .manabars-provider-dot {
   width: 10px;
@@ -68,7 +83,7 @@
 /* ---- Mana bar ---- */
 .manabars-bar {
   spacing: 3px;
-  padding: 5px 4px;
+  padding: 5px 8px;
 }
 .manabars-bar-head {
   spacing: 8px;
@@ -105,4 +120,20 @@
 /* ---- Actions ---- */
 .manabars-actions {
   padding-top: 6px;
+}
+/* Both actions ("Actualizar todo" / "Preferencias") are flat St.Buttons that
+   keep the popup open; identical treatment so they line up and read the same. */
+.manabars-action {
+  padding: 9px 8px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  border-radius: 8px;
+}
+.manabars-action:hover,
+.manabars-action:focus {
+  background-color: rgba(128, 128, 128, 0.12);
+}
+.manabars-action-box {
+  spacing: 8px;
 }

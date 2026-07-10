@@ -26,6 +26,7 @@ export const ManabarsIndicator = GObject.registerClass(
     _init(settings, openPreferences) {
       super._init(0.5, "ManaBars", false);
       this.add_style_class_name("manabars-panel-button");
+      this.menu.box.add_style_class_name("manabars-popup");
 
       this._settings = settings;
       this._openPreferences = openPreferences;

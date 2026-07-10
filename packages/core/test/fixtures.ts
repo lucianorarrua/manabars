@@ -27,6 +27,28 @@ export const ANTHROPIC_USAGE_HIGH = JSON.stringify({
   seven_day_sonnet: { utilization: 23, resets_at: "2026-07-14T00:00:00Z" },
 });
 
+/**
+ * The current endpoint shape: model-scoped weekly windows (e.g. Fable) live in
+ * the `limits` array, while the legacy `seven_day_<model>` top-level keys are
+ * now null. Session pairs with a five-hour group, everything else with weekly.
+ */
+export const ANTHROPIC_USAGE_LIMITS = JSON.stringify({
+  five_hour: { utilization: 32, resets_at: "2026-07-09T18:00:00Z" },
+  seven_day: { utilization: 21, resets_at: "2026-07-14T00:00:00Z" },
+  seven_day_sonnet: null,
+  limits: [
+    { kind: "session", group: "session", percent: 32, resets_at: "2026-07-09T18:00:00Z", scope: null },
+    { kind: "weekly_all", group: "weekly", percent: 21, resets_at: "2026-07-14T00:00:00Z", scope: null },
+    {
+      kind: "weekly_scoped",
+      group: "weekly",
+      percent: 2,
+      resets_at: "2026-07-14T00:00:00Z",
+      scope: { model: { id: null, display_name: "Fable" } },
+    },
+  ],
+});
+
 /** A valid Codex credentials file, as written by the Codex CLI. */
 export const OPENAI_CREDENTIALS = JSON.stringify({
   tokens: {

@@ -23,7 +23,7 @@ const DEFAULT_LOCALE = "es";
 
 /** Static Spanish chrome, matching design/mockup.html. */
 const TEXT = {
-  title: "USO DE IA",
+  title: "MANABARS",
   refresh: "Actualizar todo",
   prefs: "Preferencias",
   stale: "· datos viejos",

@@ -2,7 +2,7 @@ import type { UsageItem } from "../../contract.js";
 import type { Thresholds } from "../../config.js";
 import { percentItem } from "../../item.js";
 import { SESSION_WINDOW_SECONDS, WEEKLY_WINDOW_SECONDS } from "../../pace.js";
-import type { AnthropicUsageResponse, AnthropicWindow } from "./client.js";
+import type { AnthropicLimit, AnthropicUsageResponse, AnthropicWindow } from "./client.js";
 
 /**
  * Which percentage windows map to a mana bar and how. A per-model quota
@@ -12,8 +12,8 @@ import type { AnthropicUsageResponse, AnthropicWindow } from "./client.js";
  * separately.)
  */
 interface WindowSpec {
-  /** Key in the usage response. */
-  key: keyof AnthropicUsageResponse;
+  /** Legacy top-level window key in the usage response. */
+  key: "five_hour" | "seven_day" | "seven_day_sonnet";
   id: string;
   kind: string;
   label: string;
@@ -45,12 +45,53 @@ export function parseAnthropicUsage(
   thresholds: Thresholds,
   now: Date,
 ): UsageItem[] {
+  // The current endpoint carries every window — including per-model weekly
+  // quotas like Fable — in the `limits` array; the fixed `seven_day_<model>`
+  // keys are now null. Prefer it, falling back to the legacy top-level windows.
+  if (Array.isArray(raw.limits) && raw.limits.length > 0) {
+    return raw.limits
+      .map((limit) => toLimitItem(limit, thresholds, now))
+      .filter((item): item is UsageItem => item !== null);
+  }
+
   const items: UsageItem[] = [];
   for (const spec of WINDOW_SPECS) {
     const item = toPercentItem(spec, raw[spec.key], thresholds, now);
     if (item) items.push(item);
   }
   return items;
+}
+
+/**
+ * Normalize one `limits` entry. Session windows pace over five hours, every
+ * other group over seven days. A `scope.model.display_name` marks a per-model
+ * weekly quota, which flows through as its own item ("Weekly · Fable").
+ */
+function toLimitItem(limit: AnthropicLimit, thresholds: Thresholds, now: Date): UsageItem | null {
+  if (typeof limit.percent !== "number") return null;
+
+  const isSession = limit.group === "session";
+  const model = limit.scope?.model?.display_name ?? null;
+
+  const id = isSession
+    ? "anthropic:session"
+    : model
+      ? `anthropic:weekly:${model.toLowerCase()}`
+      : "anthropic:weekly";
+  const label = isSession ? "Session" : model ? `Weekly · ${model}` : "Weekly";
+
+  return percentItem({
+    id,
+    kind: isSession ? "session" : "weekly",
+    label,
+    model,
+    scope: model,
+    usedPct: limit.percent,
+    resetsAt: limit.resets_at ?? null,
+    thresholds,
+    windowSeconds: isSession ? SESSION_WINDOW_SECONDS : WEEKLY_WINDOW_SECONDS,
+    now,
+  });
 }
 
 function toPercentItem(

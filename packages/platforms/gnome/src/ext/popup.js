@@ -52,7 +52,15 @@ export class PopupRenderer {
   }
 
   _addProvider(provider) {
-    const header = new PopupMenu.PopupBaseMenuItem({ style_class: "manabars-provider-row" });
+    // A reactive St.Button inside a non-reactive item: clicking it toggles the
+    // accordion without emitting the menu-item `activate` that would close the
+    // whole popup (issue: expanding a provider closed the widget).
+    const header = new PopupMenu.PopupBaseMenuItem({
+      reactive: false,
+      can_focus: false,
+      style_class: "manabars-provider-item",
+    });
+    const button = new St.Button({ x_expand: true, style_class: "manabars-provider-row" });
     const row = new St.BoxLayout({ x_expand: true, style_class: "manabars-bar-head" });
 
     row.add_child(
@@ -105,7 +113,8 @@ export class PopupRenderer {
       y_align: Clutter.ActorAlign.CENTER,
     });
     row.add_child(arrow);
-    header.add_child(row);
+    button.set_child(row);
+    header.add_child(button);
 
     // The expandable body: error text, or every item as a bar.
     const body = new St.BoxLayout({ vertical: true, x_expand: true });
@@ -116,7 +125,7 @@ export class PopupRenderer {
       for (const bar of provider.bars) body.add_child(buildBar(bar));
     }
 
-    header.connect("activate", () => {
+    button.connect("clicked", () => {
       const nowExpanded = !body.visible;
       body.visible = nowExpanded;
       arrow.icon_name = nowExpanded ? "pan-down-symbolic" : "pan-end-symbolic";
@@ -125,7 +134,11 @@ export class PopupRenderer {
     });
 
     this._menu.addMenuItem(header);
-    const bodyItem = new PopupMenu.PopupBaseMenuItem({ reactive: false, can_focus: false });
+    const bodyItem = new PopupMenu.PopupBaseMenuItem({
+      reactive: false,
+      can_focus: false,
+      style_class: "manabars-provider-item",
+    });
     bodyItem.add_child(body);
     this._menu.addMenuItem(bodyItem);
   }
@@ -135,13 +148,36 @@ export class PopupRenderer {
   }
 
   _addActions(refreshLabel, prefsLabel) {
-    const refresh = new PopupMenu.PopupImageMenuItem(refreshLabel, "view-refresh-symbolic");
-    refresh.connect("activate", () => this._onRefresh?.());
-    this._menu.addMenuItem(refresh);
+    // Both actions share one flat, full-width button style so they line up and
+    // read identically. Using St.Buttons (not PopupImageMenuItem) also keeps the
+    // popup open on click — refresh updates in place; prefs opens its own window,
+    // and the popup closes naturally when focus leaves it.
+    this._menu.addMenuItem(
+      this._actionRow(refreshLabel, "view-refresh-symbolic", () => this._onRefresh?.()),
+    );
+    this._menu.addMenuItem(
+      this._actionRow(prefsLabel, "emblem-system-symbolic", () => this._onOpenPrefs?.()),
+    );
+  }
 
-    const prefs = new PopupMenu.PopupImageMenuItem(prefsLabel, "emblem-system-symbolic");
-    prefs.connect("activate", () => this._onOpenPrefs?.());
-    this._menu.addMenuItem(prefs);
+  _actionRow(label, iconName, onClick) {
+    const item = new PopupMenu.PopupBaseMenuItem({
+      reactive: false,
+      can_focus: false,
+      style_class: "manabars-provider-item",
+    });
+    const button = new St.Button({ x_expand: true, style_class: "manabars-action" });
+    const box = new St.BoxLayout({ x_expand: true, style_class: "manabars-action-box" });
+    box.add_child(
+      new St.Icon({ icon_name: iconName, icon_size: 16, y_align: Clutter.ActorAlign.CENTER }),
+    );
+    box.add_child(
+      new St.Label({ text: label, x_expand: true, y_align: Clutter.ActorAlign.CENTER }),
+    );
+    button.set_child(box);
+    button.connect("clicked", () => onClick());
+    item.add_child(button);
+    return item;
   }
 }
 
@@ -161,9 +197,11 @@ function buildBar(bar) {
   );
   container.add_child(head);
 
-  const track = new St.Bin({ x_expand: true, style_class: "manabars-bar-track" });
+  // A horizontal St.BoxLayout packs its child from the left, so the fill grows
+  // left-to-right (St.Bin re-centered it, which is why it looked centered).
+  const track = new St.BoxLayout({ x_expand: true, style_class: "manabars-bar-track" });
   const fill = new St.Widget({ style_class: `manabars-bar-fill severity-${bar.color}` });
-  track.set_child(fill);
+  track.add_child(fill);
   // St has no percentage widths; size the fill from the track's actual width.
   const applyFill = () => {
     const pct = bar.fillPct == null ? 0 : Math.max(0, Math.min(100, bar.fillPct));
