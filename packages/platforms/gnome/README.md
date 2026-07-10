@@ -45,8 +45,8 @@ cp -r dist-ext/. ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.gi
 gnome-extensions enable manabars@lucianorarrua.github.io
 ```
 
-For the watch-based dev loop and its gotchas, see the root
-[README → Desarrollo local (GNOME)](../../../README.md#desarrollo-local-gnome).
+For the watch-based dev loop, the headless preview (`pnpm … preview`) and its
+gotchas, see the root [README → Desarrollo](../../../README.md#desarrollo).
 
 ## Test & typecheck
 

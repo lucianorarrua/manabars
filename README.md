@@ -88,48 +88,69 @@ La clave del diseño: todo lo que es **oauth + vendors (adapter/fetch/parser)** 
 y es importable tanto por GJS (GNOME) como por Node/Electron/Tauri (Windows/Mac). Cada
 plataforma sólo aporta la capa de presentación.
 
-## Desarrollo local (GNOME)
+## Build
 
-Requisitos: Node + `pnpm`, y un entorno GNOME Shell 50 para probar la UI
-(las herramientas `gjs`, `glib-compile-schemas`, `gnome-extensions` vienen con él).
+Requisito común: Node + `pnpm` (`pnpm install` una vez).
+
+### GNOME
+
+GJS no resuelve `node_modules` ni transpila TypeScript, así que esbuild empaqueta
+**core + presenter** dentro de `extension.js` / `prefs.js` (lo que aporta el shell
+—`gi://*`, `resource://*`, `cairo`— queda como *external*).
 
 ```bash
-pnpm install
 pnpm --filter @manabars/core build      # el bundler de la extensión lee el dist del core
+pnpm --filter @manabars/gnome build     # → packages/platforms/gnome/dist-ext/
 ```
 
-### Tests y typecheck (no requieren GNOME)
+Instalar en el directorio de extensiones del usuario y habilitar:
+
+```bash
+# symlink (recomendado en dev: cada rebuild se refleja solo) …
+ln -sfn "$PWD/packages/platforms/gnome/dist-ext" \
+        ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io
+# … o una copia, para una instalación estable:
+# cp -r packages/platforms/gnome/dist-ext/. \
+#       ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io/
+
+gnome-extensions enable manabars@lucianorarrua.github.io
+```
+
+Reiniciá el shell (cerrá sesión y volvé a entrar en Wayland) para que cargue.
+
+### Windows
+
+Todavía no implementado. La UI está en diseño
+(`packages/platforms/windows/design/mockup.html`) y consumirá el mismo core.
+
+### macOS
+
+Todavía no implementado. La UI está en diseño
+(`packages/platforms/macos/design/mockup.html`) y consumirá el mismo core.
+
+## Desarrollo
 
 La lógica pura (el *presenter*, que decide "qué mostrar") es la única capa con
-tests automáticos; el render en St/Cairo/Adw se valida a ojo contra los diseños.
+tests automáticos; el render nativo de cada plataforma se valida a ojo contra su
+`design/mockup.html`.
 
-```bash
-pnpm --filter @manabars/gnome test        # presenter (Vitest)
-pnpm --filter @manabars/gnome typecheck
-```
+### GNOME
 
-### Ciclo de desarrollo
+Requiere GNOME Shell 50 para probar la UI (`gjs`, `glib-compile-schemas`,
+`gnome-extensions` vienen con él) y la extensión ya compilada e instalada
+(ver [Build → GNOME](#gnome)).
 
-No hay hot reload estilo web: GNOME Shell carga el JS de la extensión **una sola
-vez** por sesión y, en Wayland, no se puede reiniciar el shell en vivo. El flujo
-real es **watch (rebuild al guardar) + reiniciar el shell** para ver los cambios.
+No hay hot reload estilo web: GNOME Shell carga el JS **una sola vez** por sesión
+y, en Wayland, no se puede reiniciar el shell en vivo. El flujo real es **watch
+(rebuild al guardar) + reiniciar el shell**.
 
-**1. Instalar una vez** (symlink, así cada rebuild se refleja solo):
-
-```bash
-pnpm --filter @manabars/gnome build
-ln -s "$PWD/packages/platforms/gnome/dist-ext" \
-      ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io
-```
-
-**2. Watch** en una terminal (reconstruye `dist-ext/` en cada guardado, sin
-efectos secundarios):
+**Watch** — reconstruye `dist-ext/` en cada guardado, sin efectos secundarios:
 
 ```bash
 pnpm --filter @manabars/gnome dev
 ```
 
-**3. Recargar el shell** para que tome el código nuevo (elegí uno):
+**Recargar el shell** para que tome el código nuevo (elegí uno):
 
 - **Sesión real (Wayland):** cerrá sesión y volvé a entrar. Luego:
   ```bash
@@ -141,18 +162,45 @@ pnpm --filter @manabars/gnome dev
   ```bash
   dbus-run-session -- gnome-shell --headless --virtual-monitor 1400x900
   ```
-  No tiene ventana propia: mirala conectándote con GNOME Remote Desktop (RDP/VNC)
-  o con el flujo de capturas de [AGENTS.md](AGENTS.md).
+
+**Previsualizar a imagen** — la sesión headless no tiene ventana y GNOME 50
+bloquea la API de screenshot, así que `preview` graba unos segundos por
+Screencast y extrae un frame a PNG (el flujo *render-and-compare* de
+[AGENTS.md](AGENTS.md)):
+
+```bash
+pnpm --filter @manabars/gnome preview:seed          # (opcional) datos de demo
+OUT=/tmp/manabars.png pnpm --filter @manabars/gnome preview
+```
+
+`preview:seed` llena el cache del core con un snapshot sintético para que el orb
+se pinte **sin credenciales ni red**; sin él, el orb sale vacío hasta que haya
+datos reales de Claude/Codex. `preview` necesita `gjs`, `gst-launch-1.0` y
+`dbus-run-session`.
+
+**Tests y typecheck** (no requieren GNOME):
+
+```bash
+pnpm --filter @manabars/gnome test        # presenter (Vitest)
+pnpm --filter @manabars/gnome typecheck
+```
+
+Logs: `journalctl --user -f | grep -i manabars`. Para sacar la extensión:
+`gnome-extensions disable manabars@lucianorarrua.github.io`.
 
 > **Gotcha:** si matás el shell a la fuerza, deja el archivo
 > `gnome-shell-disable-extensions` en `$XDG_RUNTIME_DIR` y en el siguiente arranque
 > entra en *safe mode* (desactiva todas las extensiones). Borralo antes de
-> relanzar: `rm -f "$XDG_RUNTIME_DIR/gnome-shell-disable-extensions"`.
+> relanzar: `rm -f "$XDG_RUNTIME_DIR/gnome-shell-disable-extensions"` (el script
+> `preview` ya lo hace).
 
-Logs: `journalctl --user -f | grep -i manabars`. El render se compara contra
-`packages/platforms/gnome/design/mockup.html` y `design/manabars-orb.svg`
-([AGENTS.md](AGENTS.md), regla de fidelidad). La lógica pura (el *presenter*) se
-cubre con Vitest; para sacar la extensión: `gnome-extensions disable <uuid>`.
+### Windows
+
+Todavía no implementado (ver [Build → Windows](#windows)).
+
+### macOS
+
+Todavía no implementado (ver [Build → macOS](#macos)).
 
 ## Diseño y decisiones
 
