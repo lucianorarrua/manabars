@@ -13,7 +13,8 @@ import { parseOpenAIUsage } from "./parser.js";
 export async function buildOpenAIProvider(ctx: ProviderContext): Promise<ProviderUsage> {
   const credentials = await readOpenAICredentials(ctx.ports.fs, ctx.credentialPath);
   const raw = await fetchOpenAIUsage(ctx.ports.http, credentials.accessToken, credentials.accountId);
-  const items = parseOpenAIUsage(raw, ctx.thresholds);
+  const now = ctx.ports.clock.now();
+  const items = parseOpenAIUsage(raw, ctx.thresholds, now);
 
   return {
     provider: "openai",
@@ -22,7 +23,7 @@ export async function buildOpenAIProvider(ctx: ProviderContext): Promise<Provide
     items,
     status: rollUpStatus(items),
     stale: false,
-    fetchedAt: ctx.ports.clock.now().toISOString(),
+    fetchedAt: now.toISOString(),
     error: null,
   };
 }

@@ -16,7 +16,7 @@ export type ProviderStatus = Status | "error";
 
 /**
  * Stateless pace hint: how usage compares to the elapsed fraction of the window.
- * Computed by the core so all platforms agree. (Not produced yet by the skeleton.)
+ * Computed by the core so all platforms agree.
  */
 export type Pace = {
   state: "ahead" | "on-track" | "behind";

@@ -38,8 +38,8 @@ export const OPENAI_CREDENTIALS = JSON.stringify({
   },
 });
 
-/** Unix-seconds reset instant shared by the Codex usage windows. */
-export const OPENAI_RESET_UNIX = 1783015200;
+/** Unix-seconds reset instant shared by the Codex usage windows (2026-07-09T18:00:00Z). */
+export const OPENAI_RESET_UNIX = 1783620000;
 
 /** A trimmed but real-shaped `wham/usage` response. */
 export const OPENAI_USAGE = JSON.stringify({

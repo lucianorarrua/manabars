@@ -13,7 +13,8 @@ import { parseAnthropicUsage } from "./parser.js";
 export async function buildAnthropicProvider(ctx: ProviderContext): Promise<ProviderUsage> {
   const credentials = await readAnthropicCredentials(ctx.ports.fs, ctx.credentialPath);
   const raw = await fetchAnthropicUsage(ctx.ports.http, credentials.accessToken);
-  const items = parseAnthropicUsage(raw, ctx.thresholds);
+  const now = ctx.ports.clock.now();
+  const items = parseAnthropicUsage(raw, ctx.thresholds, now);
 
   return {
     provider: "anthropic",
@@ -22,7 +23,7 @@ export async function buildAnthropicProvider(ctx: ProviderContext): Promise<Prov
     items,
     status: rollUpStatus(items),
     stale: false,
-    fetchedAt: ctx.ports.clock.now().toISOString(),
+    fetchedAt: now.toISOString(),
     error: null,
   };
 }

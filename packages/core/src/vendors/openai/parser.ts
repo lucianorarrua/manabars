@@ -23,11 +23,15 @@ const WINDOW_SPECS: WindowSpec[] = [
  * session and weekly windows, the code-review-scoped weekly, and the credit
  * balance as an amount item.
  */
-export function parseOpenAIUsage(raw: OpenAIUsageResponse, thresholds: Thresholds): UsageItem[] {
+export function parseOpenAIUsage(
+  raw: OpenAIUsageResponse,
+  thresholds: Thresholds,
+  now: Date,
+): UsageItem[] {
   const items: UsageItem[] = [];
 
   for (const spec of WINDOW_SPECS) {
-    const item = toWindowItem(spec, spec.select(raw), thresholds);
+    const item = toWindowItem(spec, spec.select(raw), thresholds, now);
     if (item) items.push(item);
   }
 
@@ -41,6 +45,7 @@ function toWindowItem(
   spec: WindowSpec,
   window: OpenAIWindow | undefined,
   thresholds: Thresholds,
+  now: Date,
 ): UsageItem | null {
   if (!window || typeof window.used_percent !== "number") return null;
   return percentItem({
@@ -51,6 +56,9 @@ function toWindowItem(
     usedPct: window.used_percent,
     resetsAt: unixSecondsToIso(window.reset_at),
     thresholds,
+    // Codex ships the window duration explicitly — no inference needed.
+    windowSeconds: typeof window.limit_window_seconds === "number" ? window.limit_window_seconds : null,
+    now,
   });
 }
 

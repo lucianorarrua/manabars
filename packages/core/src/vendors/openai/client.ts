@@ -4,13 +4,12 @@ import type { HttpClient } from "../../ports.js";
 const USAGE_URL = "https://chatgpt.com/backend-api/wham/usage";
 
 /**
- * One rate-limit window. `reset_at` is unix seconds. `limit_window_seconds` and
- * `reset_after_seconds` carry the window duration used by pace computation.
+ * One rate-limit window. `reset_at` is unix seconds; `limit_window_seconds` is
+ * the window duration the core uses for pace.
  */
 export interface OpenAIWindow {
   used_percent: number;
   reset_at?: number | null;
-  reset_after_seconds?: number | null;
   limit_window_seconds?: number | null;
 }
 
