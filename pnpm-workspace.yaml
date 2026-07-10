@@ -1,5 +1,6 @@
 packages:
   - "packages/core"
+  - "packages/platforms/gnome"
 
 allowBuilds:
   esbuild: true

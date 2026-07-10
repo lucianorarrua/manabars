@@ -47,6 +47,12 @@ adapters, rendered as-is by dumb UIs.
 - **Pace is computed in the core**, per item, and shipped resolved. The core
   knows the provider, so it can infer window duration where the API omits it
   (Claude). UIs never recompute it.
+- Each windowed item also carries **`windowSeconds`** — the window's length in
+  seconds, the same duration used for pace — so a UI can label the window
+  ("ventana 5h / 7d") without re-deriving it. The Anthropic adapter fills it by
+  inference (per window name); the Codex adapter reads `limit_window_seconds`.
+  Items with no window (credits) carry `null`. Additive; the contract stays
+  version 1.
 - The **provider fills only the fields it has; the UI renders only what is
   present.**
 - `UsageSnapshot` carries a **`version`** integer to guard the JSON/sidecar

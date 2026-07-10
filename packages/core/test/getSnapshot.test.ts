@@ -95,6 +95,19 @@ describe("anthropic provider complete (#3)", () => {
     expect(sonnet!.id).not.toBe(weekly!.id);
   });
 
+  it("surfaces windowSeconds inferred per window (#9)", async () => {
+    const { ports } = makePorts();
+    const snapshot = await createManabars({ ports, config }).getSnapshot();
+    const byId = new Map(
+      snapshot.providers.find((p) => p.provider === "anthropic")!.items.map((i) => [i.id, i]),
+    );
+
+    // five_hour → 5h; seven_day and its per-model split → 7d.
+    expect(byId.get("anthropic:session")!.windowSeconds).toBe(5 * 60 * 60);
+    expect(byId.get("anthropic:weekly")!.windowSeconds).toBe(7 * 24 * 60 * 60);
+    expect(byId.get("anthropic:weekly:sonnet")!.windowSeconds).toBe(7 * 24 * 60 * 60);
+  });
+
   it("derives the plan name from subscriptionType + rateLimitTier", async () => {
     const { ports } = makePorts();
     const snapshot = await createManabars({ ports, config }).getSnapshot();

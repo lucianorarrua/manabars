@@ -1,0 +1,108 @@
+/*
+ * ManaBars — GNOME Shell stylesheet. Colors and metrics are taken from
+ * design/mockup.html (AGENTS.md fidelity rule): Adwaita status palette
+ * (green #2ec27e / bright #57e389, orange #e5820a, red #f66151), Claude
+ * terracotta #c96442, Codex green #10a37f. The popup follows the shell's own
+ * light/dark Adwaita; the .manabars-dark / .manabars-light classes let the
+ * theme preference force a scheme.
+ */
+
+/* ---- Panel button (orb + label) ---- */
+.manabars-panel-button .manabars-panel-label {
+  padding-left: 4px;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+
+/* ---- Popup ---- */
+.manabars-popup {
+  min-width: 320px;
+}
+.manabars-header {
+  padding: 4px 4px 10px 4px;
+}
+.manabars-title {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.manabars-freshness {
+  font-size: 0.85em;
+  opacity: 0.65;
+}
+
+/* ---- Provider row ---- */
+.manabars-provider-row {
+  padding: 8px 4px;
+  spacing: 8px;
+}
+.manabars-provider-name {
+  font-weight: 700;
+}
+.manabars-plan-chip {
+  font-size: 0.8em;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background-color: rgba(128, 128, 128, 0.18);
+}
+.manabars-summary {
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+.manabars-stale-marker {
+  font-size: 0.8em;
+  opacity: 0.7;
+  padding-left: 6px;
+}
+.manabars-error {
+  color: #f66151;
+  padding: 6px 4px;
+}
+.manabars-provider-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+.manabars-dot-anthropic { background-color: #c96442; }
+.manabars-dot-openai { background-color: #10a37f; }
+
+/* ---- Mana bar ---- */
+.manabars-bar {
+  spacing: 3px;
+  padding: 5px 4px;
+}
+.manabars-bar-head {
+  spacing: 8px;
+}
+.manabars-bar-label {
+  font-size: 0.95em;
+}
+.manabars-bar-readout {
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+.manabars-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background-color: rgba(128, 128, 128, 0.22);
+}
+.manabars-bar-fill {
+  height: 6px;
+  border-radius: 999px;
+}
+.manabars-bar-sub {
+  font-size: 0.8em;
+  opacity: 0.6;
+}
+
+/* ---- Severity palette ---- */
+.severity-green { color: #2ec27e; }
+.severity-orange { color: #e5820a; }
+.severity-red { color: #f66151; }
+.manabars-bar-fill.severity-green { background-color: #57e389; }
+.manabars-bar-fill.severity-orange { background-color: #ffa348; }
+.manabars-bar-fill.severity-red { background-color: #f66151; }
+
+/* ---- Actions ---- */
+.manabars-actions {
+  padding-top: 6px;
+}

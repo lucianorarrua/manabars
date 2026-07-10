@@ -1,0 +1,9 @@
+{
+  "uuid": "manabars@exomindset.co",
+  "name": "ManaBars",
+  "description": "Glanceable AI usage as mana bars — a top-bar orb for your principal provider plus a popup breakdown of every Claude and Codex quota, over @manabars/core.",
+  "shell-version": ["50"],
+  "settings-schema": "org.gnome.shell.extensions.manabars",
+  "url": "https://github.com/lucianorarrua/manabars",
+  "version": 1
+}

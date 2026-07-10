@@ -42,6 +42,9 @@ the fields it has; the UI renders only what is present.**
   - **used / limit / unit** — absolute quantities for `display: "amount"`
     (e.g. credits in `"USD"`, `"messages"`). `limit: null` = uncapped.
   - **resetsAt** — ISO 8601 instant the window resets; the UI formats it.
+  - **windowSeconds** — length of the resetting window in seconds (the same
+    duration the core uses for pace), so any UI can show a "ventana 5h / 7d"
+    hint. `null` for items with no window (e.g. credits).
   - **status** — this item's health: `ok` / `warn` / `exhausted`.
   - **pace** — see below.
 

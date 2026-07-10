@@ -85,6 +85,8 @@ function toCreditsItem(credits: OpenAICredits | undefined): UsageItem | null {
     limit: unlimited ? null : parseMoney(credits.balance),
     unit: "USD",
     resetsAt: null,
+    // Credits are a spendable balance, not a resetting window — no duration.
+    windowSeconds: null,
     status: "ok",
   };
 }

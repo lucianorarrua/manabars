@@ -31,9 +31,16 @@ describe("codex/openai provider complete (#4)", () => {
     expect(codeReview.scope).toBe("code-review");
     expect(codeReview.usedPct).toBe(12);
 
+    // windowSeconds comes straight from limit_window_seconds (#9).
+    expect(session.windowSeconds).toBe(18000);
+    expect(byId.get("openai:weekly")!.windowSeconds).toBe(604800);
+    expect(codeReview.windowSeconds).toBe(604800);
+
     const credits = byId.get("openai:credits")!;
     expect(credits.display).toBe("amount");
     expect(credits.unit).toBe("USD");
+    // Credits have no resetting window.
+    expect(credits.windowSeconds).toBeNull();
     // Codex reports a spendable balance (no consumed/cap split): it lands in
     // `limit`, never `used`, and there is no percentage.
     expect(credits.limit).toBe(12.5);

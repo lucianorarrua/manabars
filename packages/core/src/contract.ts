@@ -44,6 +44,12 @@ export type UsageItem = {
   unit?: string | null;
   /** ISO 8601 instant the window resets; the UI formats it. */
   resetsAt: string | null;
+  /**
+   * Length of the resetting window in seconds — the same duration the core uses
+   * to compute pace, surfaced so any UI can render a "ventana 5h/7d" hint.
+   * `null`/absent for items with no window (e.g. credits).
+   */
+  windowSeconds?: number | null;
   status: Status;
   /** Computed by the core; `null`/absent when not applicable. */
   pace?: Pace | null;

@@ -42,6 +42,7 @@ export function percentItem(args: {
     display: "percent",
     usedPct: args.usedPct,
     resetsAt: args.resetsAt,
+    windowSeconds: args.windowSeconds ?? null,
     status: statusForPct(args.usedPct, args.thresholds),
     pace,
   };

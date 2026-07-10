@@ -15,6 +15,7 @@ export type * from "./contract.js";
 export type * from "./ports.js";
 export type { ManabarsConfig, Thresholds } from "./config.js";
 export { CONTRACT_VERSION } from "./contract.js";
+export { statusForPct } from "./status.js";
 
 /** Per-poll options. */
 export interface GetSnapshotOptions {

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.shell.extensions.manabars.panel-mode">
+    <value nick="icon-percent" value="0"/>
+    <value nick="icon-only" value="1"/>
+    <value nick="compact" value="2"/>
+  </enum>
+  <enum id="org.gnome.shell.extensions.manabars.theme">
+    <value nick="auto" value="0"/>
+    <value nick="light" value="1"/>
+    <value nick="dark" value="2"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.manabars"
+          path="/org/gnome/shell/extensions/manabars/">
+    <key name="principal-provider" type="s">
+      <default>'anthropic'</default>
+      <summary>Principal provider</summary>
+      <description>Provider id shown in the top-bar orb.</description>
+    </key>
+    <key name="panel-mode" enum="org.gnome.shell.extensions.manabars.panel-mode">
+      <default>'icon-percent'</default>
+      <summary>Panel label mode</summary>
+      <description>How the top-bar label is laid out.</description>
+    </key>
+    <key name="theme" enum="org.gnome.shell.extensions.manabars.theme">
+      <default>'auto'</default>
+      <summary>Popup theme</summary>
+      <description>auto follows the system color-scheme; light/dark force it.</description>
+    </key>
+    <key name="poll-interval" type="i">
+      <default>300</default>
+      <range min="300" max="86400"/>
+      <summary>Poll interval (seconds)</summary>
+      <description>Heartbeat period; never below the 300s rate-limit floor.</description>
+    </key>
+    <key name="enable-anthropic" type="b">
+      <default>true</default>
+      <summary>Track Claude</summary>
+    </key>
+    <key name="enable-openai" type="b">
+      <default>true</default>
+      <summary>Track Codex</summary>
+    </key>
+    <key name="anthropic-credential-path" type="s">
+      <default>''</default>
+      <summary>Claude credential path override</summary>
+      <description>Empty uses the default ~/.claude/.credentials.json.</description>
+    </key>
+    <key name="openai-credential-path" type="s">
+      <default>''</default>
+      <summary>Codex credential path override</summary>
+      <description>Empty uses the default ~/.codex/auth.json.</description>
+    </key>
+    <key name="port-store" type="s">
+      <default>'{}'</default>
+      <summary>Generic key-value backing for the core SettingsStore port</summary>
+      <description>Internal: JSON object the core's settings port reads and writes.</description>
+    </key>
+  </schema>
+</schemalist>
