@@ -1,5 +1,5 @@
 import type { ProviderUsage } from "../../contract.js";
-import { readAnthropicCredentials } from "../../oauth/anthropic.js";
+import { deriveAnthropicPlan, readAnthropicCredentials } from "../../oauth/anthropic.js";
 import { rollUpStatus } from "../../status.js";
 import type { ProviderContext } from "../types.js";
 import { fetchAnthropicUsage } from "./client.js";
@@ -7,8 +7,8 @@ import { parseAnthropicUsage } from "./parser.js";
 
 /**
  * Build the `anthropic` provider: read credentials, fetch usage, normalize into
- * items, and roll up the status. No refresh, cache, or pace yet (walking
- * skeleton) — `plan` is derived in a later ticket.
+ * items (every window, per-model), derive the plan name, and roll up the status.
+ * No refresh, cache, or pace yet — those land in later tickets.
  */
 export async function buildAnthropicProvider(ctx: ProviderContext): Promise<ProviderUsage> {
   const credentials = await readAnthropicCredentials(ctx.ports.fs, ctx.credentialPath);
@@ -18,7 +18,7 @@ export async function buildAnthropicProvider(ctx: ProviderContext): Promise<Prov
   return {
     provider: "anthropic",
     label: "Claude",
-    plan: null,
+    plan: deriveAnthropicPlan(credentials.subscriptionType, credentials.rateLimitTier),
     items,
     status: rollUpStatus(items),
     stale: false,

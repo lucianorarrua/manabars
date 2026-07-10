@@ -9,6 +9,7 @@ export const ANTHROPIC_CREDENTIALS = JSON.stringify({
     expiresAt: 4102444800000, // 2100-01-01
     scopes: ["user:inference", "user:profile"],
     subscriptionType: "pro",
+    rateLimitTier: "default_pro_5x",
   },
 });
 
@@ -16,6 +17,13 @@ export const ANTHROPIC_CREDENTIALS = JSON.stringify({
 export const ANTHROPIC_USAGE = JSON.stringify({
   five_hour: { utilization: 42, resets_at: "2026-07-09T18:00:00Z" },
   seven_day: { utilization: 18, resets_at: "2026-07-14T00:00:00Z" },
+  seven_day_sonnet: { utilization: 23, resets_at: "2026-07-14T00:00:00Z" },
+});
+
+/** Same shape, but the weekly window is in the warn band and session is exhausted. */
+export const ANTHROPIC_USAGE_HIGH = JSON.stringify({
+  five_hour: { utilization: 100, resets_at: "2026-07-09T18:00:00Z" },
+  seven_day: { utilization: 85, resets_at: "2026-07-14T00:00:00Z" },
   seven_day_sonnet: { utilization: 23, resets_at: "2026-07-14T00:00:00Z" },
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createManabars } from "../src/index.js";
 import { CONTRACT_VERSION } from "../src/contract.js";
-import { FIXED_NOW, makePorts } from "./fixtures.js";
+import { ANTHROPIC_USAGE_HIGH, FIXED_NOW, makePorts } from "./fixtures.js";
 
 describe("getSnapshot — walking skeleton (Claude session bar)", () => {
   const config = { providers: ["anthropic"], minIntervalSec: 300 };
@@ -70,5 +70,48 @@ describe("getSnapshot — walking skeleton (Claude session bar)", () => {
     await manabars.getSnapshot();
 
     expect(readPaths).toContain("/custom/creds.json");
+  });
+});
+
+describe("anthropic provider complete (#3)", () => {
+  const config = { providers: ["anthropic"], minIntervalSec: 300 };
+
+  it("emits session, weekly, and a per-model sonnet weekly item", async () => {
+    const { ports } = makePorts();
+    const snapshot = await createManabars({ ports, config }).getSnapshot();
+    const anthropic = snapshot.providers.find((p) => p.provider === "anthropic")!;
+
+    const byId = new Map(anthropic.items.map((i) => [i.id, i]));
+
+    const weekly = byId.get("anthropic:weekly");
+    expect(weekly).toMatchObject({ kind: "weekly", model: null, usedPct: 18 });
+    expect(weekly!.resetsAt).toBe("2026-07-14T00:00:00Z");
+
+    const sonnet = byId.get("anthropic:weekly:sonnet");
+    expect(sonnet).toMatchObject({ kind: "weekly", usedPct: 23 });
+    expect(sonnet!.model).toBe("claude-sonnet-4-5");
+    // The per-model item is distinct from the aggregate weekly item.
+    expect(sonnet!.id).not.toBe(weekly!.id);
+  });
+
+  it("derives the plan name from subscriptionType + rateLimitTier", async () => {
+    const { ports } = makePorts();
+    const snapshot = await createManabars({ ports, config }).getSnapshot();
+    const anthropic = snapshot.providers.find((p) => p.provider === "anthropic")!;
+
+    expect(anthropic.plan).toBe("Pro 5x");
+  });
+
+  it("rolls provider status up to the worst item", async () => {
+    const { ports } = makePorts({
+      http: { get: async () => ({ status: 200, body: ANTHROPIC_USAGE_HIGH }) },
+    });
+    const snapshot = await createManabars({ ports, config }).getSnapshot();
+    const anthropic = snapshot.providers.find((p) => p.provider === "anthropic")!;
+
+    expect(anthropic.items.find((i) => i.id === "anthropic:session")!.status).toBe("exhausted");
+    expect(anthropic.items.find((i) => i.id === "anthropic:weekly")!.status).toBe("warn");
+    // Worst item is exhausted → provider is exhausted.
+    expect(anthropic.status).toBe("exhausted");
   });
 });
