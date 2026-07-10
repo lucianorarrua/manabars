@@ -24,6 +24,7 @@ auth.json
 
 # Editor / OS
 .vscode/
+.ignore/
 .idea/
 .DS_Store
 Thumbs.db
