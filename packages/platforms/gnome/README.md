@@ -16,7 +16,11 @@ plus a popup **accordion** of every Claude/Codex quota, rendered over
   - `extension.js` / `prefs.js` — the extension and libadwaita preferences entries.
   - `ports.js` — the six core ports on Gio / libsoup / GLib (fs with atomic
     write-back rename, http, clock, disk cache, GSettings-backed store, logger).
-  - `orb.js` — the Cairo mana orb (continuous fill, no discrete assets).
+  - `orb.js` / `orb-draw.js` — the Cairo mana orb: an animated liquid sphere
+    (waves, bubbles, breathing glow) reproducing `design/manabars-orb.svg`. The
+    drawing (`orb-draw.js`) is pure Cairo so it renders headless for visual
+    checks; `orb.js` owns the St actor + the Clutter animation timeline. See
+    `design/orb-animation.md`.
   - `popup.js` — the accordion popup (collapsible provider rows, mana bars).
   - `indicator.js` — the panel button: owns the live core, the poll heartbeat,
     and the presenter → view-model → UI pipeline.

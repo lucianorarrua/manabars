@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" class="manabars-orb" data-om-id="967a701e:36">
+  <style>
+    .mb-glow{animation:mb-pulse 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+    .mb-wave-back{animation:mb-surf 5s ease-in-out infinite}
+    .mb-wave-front,.mb-wave-top{animation:mb-surf2 3.8s ease-in-out infinite}
+    .mb-b1{animation:mb-bubble 3.6s ease-in infinite}
+    .mb-b2{animation:mb-bubble 4.6s ease-in .7s infinite}
+    .mb-b3{animation:mb-bubble 4.1s ease-in 1.5s infinite}
+    .mb-b4{animation:mb-bubble 5.2s ease-in 2.2s infinite}
+    .mb-b5{animation:mb-bubble 4.4s ease-in 3s infinite}
+    @keyframes mb-surf{0%,100%{transform:translateY(0)}50%{transform:translateY(3.5px)}}
+    @keyframes mb-surf2{0%,100%{transform:translateY(1.5px)}50%{transform:translateY(-2.5px)}}
+    @keyframes mb-pulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.8;transform:scale(1.07)}}
+    @keyframes mb-bubble{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.85}80%{opacity:.55}100%{transform:translateY(-92px) scale(1);opacity:0}}
+    @media (prefers-reduced-motion:reduce){.mb-glow,.mb-wave-back,.mb-wave-front,.mb-wave-top,.mb-b1,.mb-b2,.mb-b3,.mb-b4,.mb-b5{animation:none}}
+  </style>
+  <defs data-om-id="967a701e:37">
+    <clipPath id="mb-clip" data-om-id="967a701e:38"><circle cx="100" cy="100" r="80" data-om-id="967a701e:39"></circle></clipPath>
+    <filter id="mb-blur" x="-40%" y="-40%" width="180%" height="180%" data-om-id="967a701e:40"><feGaussianBlur stdDeviation="7" data-om-id="967a701e:41"></feGaussianBlur></filter>
+  </defs>
+  <circle class="mb-glow" cx="100" cy="100" r="86" filter="url(#mb-blur)" style="fill:var(--mana-glow,rgba(74,138,255,.75))" data-om-id="967a701e:42"></circle>
+  <circle class="mb-empty" cx="100" cy="100" r="80" style="fill:var(--orb-bg,#0f1836)" data-om-id="967a701e:43"></circle>
+  <g clip-path="url(#mb-clip)" data-om-id="967a701e:44">
+    <g class="mb-liquid" style="transform:translateY(calc(80px - var(--mana-fill,.58) * 160px));transition:transform .6s cubic-bezier(.4,0,.2,1)" data-om-id="967a701e:45">
+      <path class="mb-wave-back" style="fill:var(--mana-bot,#173fb0);opacity:.55" d="M-200,103 q25,-7 50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 L200,320 L-200,320 Z" data-om-id="967a701e:46"></path>
+      <path class="mb-wave-front" style="fill:var(--mana-mid,#2f6bff)" d="M-200,100 q25,7 50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 L200,320 L-200,320 Z" data-om-id="967a701e:47"></path>
+      <path class="mb-wave-top" style="fill:var(--mana-top,#7db1ff);opacity:.45" d="M-200,100 q25,7 50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 t50,0 L200,126 L-200,126 Z" data-om-id="967a701e:48"></path>
+      <circle class="mb-bubble mb-b1" cx="80" cy="150" r="3.6" style="fill:rgba(255,255,255,.7)" data-om-id="967a701e:49"></circle>
+      <circle class="mb-bubble mb-b2" cx="118" cy="160" r="2.6" style="fill:rgba(255,255,255,.6)" data-om-id="967a701e:50"></circle>
+      <circle class="mb-bubble mb-b3" cx="96" cy="168" r="3" style="fill:rgba(255,255,255,.62)" data-om-id="967a701e:51"></circle>
+      <circle class="mb-bubble mb-b4" cx="128" cy="152" r="2.2" style="fill:rgba(255,255,255,.5)" data-om-id="967a701e:52"></circle>
+      <circle class="mb-bubble mb-b5" cx="66" cy="164" r="2.4" style="fill:rgba(255,255,255,.55)" data-om-id="967a701e:53"></circle>
+    </g>
+  </g>
+  <circle cx="100" cy="100" r="79" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5" data-om-id="967a701e:54"></circle>
+  <circle cx="100" cy="100" r="79" fill="none" stroke-width="1" opacity=".4" style="stroke:var(--mana-bot,#173fb0)" data-om-id="967a701e:55"></circle>
+  <ellipse cx="72" cy="60" rx="27" ry="16" fill="rgba(255,255,255,.55)" transform="rotate(-25 72 60)" data-om-id="967a701e:56"></ellipse>
+  <ellipse cx="128" cy="142" rx="11" ry="5" fill="rgba(255,255,255,.16)" data-om-id="967a701e:57"></ellipse>
+</svg>
