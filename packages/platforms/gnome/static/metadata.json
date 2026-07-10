@@ -1,5 +1,5 @@
 {
-  "uuid": "manabars@exomindset.co",
+  "uuid": "manabars@lucianorarrua.github.io",
   "name": "ManaBars",
   "description": "Glanceable AI usage as mana bars — a top-bar orb for your principal provider plus a popup breakdown of every Claude and Codex quota, over @manabars/core.",
   "shell-version": ["50"],

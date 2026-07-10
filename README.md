@@ -134,17 +134,17 @@ habilita la extensión y levanta `gnome-shell --nested --wayland`. Editás algo 
 ```bash
 pnpm --filter @manabars/gnome build
 cp -r packages/platforms/gnome/dist-ext/. \
-      ~/.local/share/gnome-shell/extensions/manabars@exomindset.co/
+      ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io/
 # Wayland: cerrá sesión y volvé a entrar para que el shell escanee la extensión; luego:
-gnome-extensions enable manabars@exomindset.co
-gnome-extensions prefs  manabars@exomindset.co
+gnome-extensions enable manabars@lucianorarrua.github.io
+gnome-extensions prefs  manabars@lucianorarrua.github.io
 ```
 
 Logs: `journalctl --user -f | grep -i manabars`.
 
 > `dev` deja la extensión en `enabled-extensions`, así que también aparecerá en tu
 > sesión real tras el próximo login. Para sacarla:
-> `gnome-extensions disable manabars@exomindset.co`.
+> `gnome-extensions disable manabars@lucianorarrua.github.io`.
 
 ## Diseño y decisiones
 

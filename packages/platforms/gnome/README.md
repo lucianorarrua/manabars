@@ -39,8 +39,8 @@ pnpm --filter @manabars/core build     # produce the core's dist the bundler rea
 pnpm --filter @manabars/gnome build    # → dist-ext/ (installable extension)
 
 # install into the user extensions dir, then log out/in (or nested shell)
-cp -r dist-ext/. ~/.local/share/gnome-shell/extensions/manabars@exomindset.co/
-gnome-extensions enable manabars@exomindset.co
+cp -r dist-ext/. ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io/
+gnome-extensions enable manabars@lucianorarrua.github.io
 ```
 
 ## Test & typecheck
