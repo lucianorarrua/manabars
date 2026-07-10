@@ -1,6 +1,7 @@
 import type { ProviderUsage } from "../../contract.js";
 import { deriveOpenAIPlan, loadFreshOpenAICredentials } from "../../oauth/openai.js";
 import { rollUpStatus } from "../../status.js";
+import { PROVIDER_LABELS } from "../labels.js";
 import type { ProviderContext } from "../types.js";
 import { fetchOpenAIUsage } from "./client.js";
 import { parseOpenAIUsage } from "./parser.js";
@@ -18,7 +19,7 @@ export async function buildOpenAIProvider(ctx: ProviderContext): Promise<Provide
 
   return {
     provider: "openai",
-    label: "Codex",
+    label: PROVIDER_LABELS.openai,
     plan: deriveOpenAIPlan(raw.plan_type ?? null),
     items,
     status: rollUpStatus(items),

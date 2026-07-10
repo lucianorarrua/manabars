@@ -3,9 +3,13 @@ import {
   DEFAULT_CREDENTIAL_PATHS,
   resolveThresholds,
   type ManabarsConfig,
+  type Thresholds,
 } from "./config.js";
+import { cacheAgeSeconds, readCachedProvider, writeCachedProvider } from "./cache.js";
 import type { Ports } from "./ports.js";
+import { providerLabel } from "./vendors/labels.js";
 import { PROVIDER_BUILDERS } from "./vendors/registry.js";
+import type { ProviderBuilder } from "./vendors/types.js";
 
 export type * from "./contract.js";
 export type * from "./ports.js";
@@ -14,7 +18,7 @@ export { CONTRACT_VERSION } from "./contract.js";
 
 /** Per-poll options. */
 export interface GetSnapshotOptions {
-  /** Providers to force-fresh; omitted → honor cache + interval (later ticket). */
+  /** Providers to force-fresh; omitted → honor cache + interval. */
   refresh?: string[];
 }
 
@@ -32,7 +36,9 @@ export function createManabars(args: { ports: Ports; config: ManabarsConfig }): 
   const thresholds = resolveThresholds(config.thresholds);
 
   return {
-    async getSnapshot(_options: GetSnapshotOptions = {}): Promise<UsageSnapshot> {
+    async getSnapshot(options: GetSnapshotOptions = {}): Promise<UsageSnapshot> {
+      const now = ports.clock.now();
+      const forced = new Set(options.refresh ?? []);
       const providers: ProviderUsage[] = [];
 
       for (const name of config.providers) {
@@ -41,17 +47,77 @@ export function createManabars(args: { ports: Ports; config: ManabarsConfig }): 
           ports.logger.warn(`manabars: no adapter registered for provider "${name}"`);
           continue;
         }
-        const credentialPath = resolveCredentialPath(name, config);
-        providers.push(await build({ ports, credentialPath, thresholds }));
+        providers.push(
+          await resolveProvider({
+            ports,
+            config,
+            thresholds,
+            name,
+            build,
+            forced: forced.has(name),
+            now,
+          }),
+        );
       }
 
       return {
         version: CONTRACT_VERSION,
-        generatedAt: ports.clock.now().toISOString(),
+        generatedAt: now.toISOString(),
         providers,
       };
     },
   };
+}
+
+/**
+ * Resolve one provider through the cache: serve the last-good snapshot within
+ * the poll interval (unless forced), otherwise fetch fresh and persist it. On a
+ * failed fetch, fall back to cached data marked stale, or — with no cache —
+ * report an `error` provider. A provider never throws out of here (fail soft),
+ * so one broken provider can't blank the whole snapshot. See ADR 0003.
+ */
+async function resolveProvider(args: {
+  ports: Ports;
+  config: ManabarsConfig;
+  thresholds: Thresholds;
+  name: string;
+  build: ProviderBuilder;
+  forced: boolean;
+  now: Date;
+}): Promise<ProviderUsage> {
+  const { ports, config, thresholds, name, build, forced, now } = args;
+  // Read the cache inside the try so even a failing cache port degrades softly.
+  let cached: ProviderUsage | null = null;
+
+  try {
+    cached = await readCachedProvider(ports.cache, name);
+    if (!forced && cached && cacheAgeSeconds(cached, now) < config.minIntervalSec) {
+      return cached;
+    }
+
+    const credentialPath = resolveCredentialPath(name, config);
+    const fresh = await build({ ports, credentialPath, thresholds });
+    await writeCachedProvider(ports.cache, fresh);
+    return fresh;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    ports.logger.warn(`manabars: provider "${name}" fetch failed: ${message}`);
+
+    if (cached) {
+      // Keep the cached items and their status/fetchedAt; just mark them stale.
+      return { ...cached, stale: true, error: message };
+    }
+    return {
+      provider: name,
+      label: providerLabel(name),
+      plan: null,
+      items: [],
+      status: "error",
+      stale: false,
+      fetchedAt: now.toISOString(),
+      error: message,
+    };
+  }
 }
 
 function resolveCredentialPath(provider: string, config: ManabarsConfig): string {

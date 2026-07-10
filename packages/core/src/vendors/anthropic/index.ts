@@ -1,6 +1,7 @@
 import type { ProviderUsage } from "../../contract.js";
 import { deriveAnthropicPlan, loadFreshAnthropicCredentials } from "../../oauth/anthropic.js";
 import { rollUpStatus } from "../../status.js";
+import { PROVIDER_LABELS } from "../labels.js";
 import type { ProviderContext } from "../types.js";
 import { fetchAnthropicUsage } from "./client.js";
 import { parseAnthropicUsage } from "./parser.js";
@@ -18,7 +19,7 @@ export async function buildAnthropicProvider(ctx: ProviderContext): Promise<Prov
 
   return {
     provider: "anthropic",
-    label: "Claude",
+    label: PROVIDER_LABELS.anthropic,
     plan: deriveAnthropicPlan(credentials.subscriptionType, credentials.rateLimitTier),
     items,
     status: rollUpStatus(items),
