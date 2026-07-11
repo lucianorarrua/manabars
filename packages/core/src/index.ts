@@ -97,7 +97,8 @@ async function resolveProvider(args: {
     }
 
     const credentialPath = resolveCredentialPath(name, config);
-    const fresh = await build({ ports, credentialPath, thresholds });
+    const apiKey = config.apiKeys?.[name];
+    const fresh = await build({ ports, credentialPath, apiKey, thresholds });
     await writeCachedProvider(ports.cache, fresh);
     return fresh;
   } catch (error) {
@@ -122,7 +123,7 @@ async function resolveProvider(args: {
 }
 
 function resolveCredentialPath(provider: string, config: ManabarsConfig): string {
-  const override = config.credentialPaths?.[provider as "anthropic" | "openai"];
+  const override = config.credentialPaths?.[provider];
   if (override) return override;
 
   const fallback = DEFAULT_CREDENTIAL_PATHS[provider as keyof typeof DEFAULT_CREDENTIAL_PATHS];

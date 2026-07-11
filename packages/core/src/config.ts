@@ -14,10 +14,18 @@ export interface Thresholds {
 
 export interface ManabarsConfig {
   providers: string[];
-  credentialPaths?: {
-    anthropic?: string;
-    openai?: string;
-  };
+  /**
+   * Per-provider credential file path overrides, keyed by provider name — an
+   * open map like `providers`, so any provider can be configured. `anthropic`
+   * and `openai` fall back to {@link DEFAULT_CREDENTIAL_PATHS} when omitted.
+   */
+  credentialPaths?: Record<string, string>;
+  /**
+   * Per-provider API keys, keyed by provider name, for key-based providers
+   * (e.g. OpenRouter, z.ai). Reaches each adapter via its build context. Empty
+   * for the OAuth-file providers (`anthropic`, `openai`).
+   */
+  apiKeys?: Record<string, string>;
   minIntervalSec: number;
   thresholds?: Partial<Thresholds>;
 }
