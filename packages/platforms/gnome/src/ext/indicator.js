@@ -13,7 +13,7 @@ import Clutter from "gi://Clutter";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
 
 import { createManabars } from "@manabars/core";
-import { presentWidget } from "../presenter/index";
+import { presentWidget } from "@manabars/presenter";
 import { createPorts } from "./ports.js";
 import { coreConfig, pollIntervalSec, theme, uiConfigBase } from "./config.js";
 import { ManaOrb } from "./orb.js";

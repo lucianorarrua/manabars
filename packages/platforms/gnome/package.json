@@ -4,19 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run",
     "build": "node build.mjs",
     "dev": "node dev.mjs",
     "preview": "bash dev/preview.sh",
     "preview:seed": "node dev/seed-demo.mjs"
   },
   "dependencies": {
-    "@manabars/core": "workspace:*"
+    "@manabars/core": "workspace:*",
+    "@manabars/presenter": "workspace:*"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0",
-    "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "esbuild": "^0.24.0"
   }
 }

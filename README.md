@@ -188,11 +188,13 @@ se pinte **sin credenciales ni red**; sin él, el orb sale vacío hasta que haya
 datos reales de Claude/Codex. `preview` necesita `gjs`, `gst-launch-1.0` y
 `dbus-run-session`.
 
-**Tests y typecheck** (no requieren GNOME):
+**Tests y typecheck** (no requieren GNOME): la lógica pura de GNOME vive ahora en
+el paquete compartido [`@manabars/presenter`](packages/presenter), así que su
+suite Vitest y su typecheck corren ahí:
 
 ```bash
-pnpm --filter @manabars/gnome test        # presenter (Vitest)
-pnpm --filter @manabars/gnome typecheck
+pnpm --filter @manabars/presenter test        # presenter (Vitest)
+pnpm --filter @manabars/presenter typecheck
 ```
 
 Logs: `journalctl --user -f | grep -i manabars`. Para sacar la extensión:

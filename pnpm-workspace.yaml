@@ -1,5 +1,6 @@
 packages:
   - "packages/core"
+  - "packages/presenter"
   - "packages/platforms/gnome"
 
 allowBuilds:
