@@ -30,11 +30,22 @@
   opacity: 0.65;
 }
 
-/* ---- Provider row ---- */
-/* The passive wrapper items hold a full-width St.Button; drop the shell's
-   default menu-item padding so the button owns the whole clickable area. */
+/* ---- Provider card ---- */
+/* The passive wrapper items hold a full-width card; drop the shell's default
+   menu-item padding so the card owns the whole width, and give each card a
+   little vertical breathing room so providers read as separate cards
+   (design/mockup.html §1c). */
 .manabars-provider-item {
-  padding: 0;
+  padding: 4px 6px;
+}
+/* One card per provider: header + accordion body, framed with a subtle border
+   and tint so the separation between providers is obvious. Theme-neutral
+   grey-alpha keeps it correct in both light and dark Adwaita. */
+.manabars-provider-card {
+  border: 1px solid rgba(128, 128, 128, 0.18);
+  border-radius: 12px;
+  background-color: rgba(128, 128, 128, 0.06);
+  padding: 4px;
 }
 /* The clickable accordion header is an St.Button (keeps the popup open on
    click); strip the theme's button chrome and give it a subtle hover. */

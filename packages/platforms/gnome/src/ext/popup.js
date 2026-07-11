@@ -52,14 +52,22 @@ export class PopupRenderer {
   }
 
   _addProvider(provider) {
-    // A reactive St.Button inside a non-reactive item: clicking it toggles the
-    // accordion without emitting the menu-item `activate` that would close the
-    // whole popup (issue: expanding a provider closed the widget).
-    const header = new PopupMenu.PopupBaseMenuItem({
+    // Each provider is a self-contained card (design/mockup.html §1c) so the
+    // separation between providers reads clearly. Header + accordion body both
+    // live inside one card container, in a single passive menu item.
+    const item = new PopupMenu.PopupBaseMenuItem({
       reactive: false,
       can_focus: false,
       style_class: "manabars-provider-item",
     });
+    const card = new St.BoxLayout({
+      vertical: true,
+      x_expand: true,
+      style_class: "manabars-provider-card",
+    });
+    // A reactive St.Button inside a non-reactive item: clicking it toggles the
+    // accordion without emitting the menu-item `activate` that would close the
+    // whole popup (issue: expanding a provider closed the widget).
     const button = new St.Button({ x_expand: true, style_class: "manabars-provider-row" });
     const row = new St.BoxLayout({ x_expand: true, style_class: "manabars-bar-head" });
 
@@ -114,10 +122,14 @@ export class PopupRenderer {
     });
     row.add_child(arrow);
     button.set_child(row);
-    header.add_child(button);
+    card.add_child(button);
 
     // The expandable body: error text, or every item as a bar.
-    const body = new St.BoxLayout({ vertical: true, x_expand: true });
+    const body = new St.BoxLayout({
+      vertical: true,
+      x_expand: true,
+      style_class: "manabars-provider-body",
+    });
     body.visible = isExpanded;
     if (provider.errorText) {
       body.add_child(new St.Label({ text: provider.errorText, style_class: "manabars-error" }));
@@ -133,14 +145,9 @@ export class PopupRenderer {
       else this._expanded.delete(provider.id);
     });
 
-    this._menu.addMenuItem(header);
-    const bodyItem = new PopupMenu.PopupBaseMenuItem({
-      reactive: false,
-      can_focus: false,
-      style_class: "manabars-provider-item",
-    });
-    bodyItem.add_child(body);
-    this._menu.addMenuItem(bodyItem);
+    card.add_child(body);
+    item.add_child(card);
+    this._menu.addMenuItem(item);
   }
 
   _addSeparator() {
