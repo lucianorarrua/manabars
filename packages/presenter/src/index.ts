@@ -3,6 +3,7 @@ export { presentWidget } from "./presenter.js";
 export type {
   BarView,
   OrbView,
+  OrbWindow,
   PanelMode,
   PopupView,
   ProviderView,

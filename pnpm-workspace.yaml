@@ -1,6 +1,7 @@
 packages:
   - "packages/core"
   - "packages/presenter"
+  - "packages/sidecar"
   - "packages/platforms/gnome"
 
 allowBuilds:
