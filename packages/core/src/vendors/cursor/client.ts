@@ -80,9 +80,10 @@ export function extractCursorUserId(sessionToken: string): string | null {
 
 /**
  * Fetch Cursor plan usage with the browser session cookie. Sends the cookie as a
- * `Cookie: WorkosCursorSessionToken=<value>` header on each GET. Throws
- * `cursor usage: HTTP <status>` on a non-200 (e.g. an expired session → 401),
- * and `cursor usage: response body was not valid JSON` on an unparseable body.
+ * `Cookie: WorkosCursorSessionToken=<value>` header on each GET. An expired
+ * session (401/403) throws the actionable "log in to cursor.com" message; any
+ * other non-200 throws `cursor usage: HTTP <status>`, and an unparseable body
+ * throws `cursor usage: response body was not valid JSON`.
  */
 export async function fetchCursorUsage(
   http: HttpClient,
@@ -105,6 +106,12 @@ async function getJson<T>(
 ): Promise<T> {
   const response = await http.get({ url, headers });
   if (response.status !== 200) {
+    // An expired/invalid browser session is the common failure here; Cursor
+    // answers the cookie-authed endpoints with 401/403. Surface the actionable
+    // "log in" guidance for that case rather than a bare status code.
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("cursor: cursor.com session expired — log in to cursor.com in your browser");
+    }
     throw new Error(`cursor usage: HTTP ${response.status}`);
   }
   try {

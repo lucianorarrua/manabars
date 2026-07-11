@@ -247,7 +247,16 @@ function runProcess(argv, stdinBytes) {
 async function copyDbToTemp(dbPath) {
   const src = Gio.File.new_for_path(dbPath);
   if (!src.query_exists(null)) return null;
-  const [tmpPath] = GLib.file_open_tmp("manabars-cookies-XXXXXX.sqlite");
+  // g_file_open_tmp returns [fd, path]; close the fd (we only want the path) and
+  // guard the call so this helper honors the port's "never throws" contract.
+  let tmpPath;
+  try {
+    const [fd, name] = GLib.file_open_tmp("manabars-cookies-XXXXXX.sqlite");
+    GLib.close(fd);
+    tmpPath = name;
+  } catch {
+    return null;
+  }
   const dst = Gio.File.new_for_path(tmpPath);
   return new Promise((resolve) => {
     src.copy_async(

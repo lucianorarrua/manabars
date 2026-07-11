@@ -134,7 +134,7 @@ describe("cursor provider (#22)", () => {
     expect(cursor.error).toContain("log in to cursor.com");
   });
 
-  it("degrades to error on HTTP non-200 (expired session)", async () => {
+  it("degrades to error with an actionable message on an expired session (401)", async () => {
     const { ports } = makePorts({
       http: {
         get: async () => ({ status: 401, body: "unauthorized" }),
@@ -151,7 +151,28 @@ describe("cursor provider (#22)", () => {
 
     const cursor = snapshot.providers[0]!;
     expect(cursor.status).toBe("error");
-    expect(cursor.error).toContain("HTTP 401");
+    // An expired session is AC4's primary trigger: guide the user to log in.
+    expect(cursor.error).toContain("log in to cursor.com");
+  });
+
+  it("degrades to error on a non-auth HTTP failure (500)", async () => {
+    const { ports } = makePorts({
+      http: {
+        get: async () => ({ status: 500, body: "boom" }),
+        post: async () => {
+          throw new Error("no post expected");
+        },
+      },
+    });
+    const { cookies } = makeCookies(CURSOR_SESSION_COOKIE);
+    const snapshot = await createManabars({
+      ports: { ...ports, cookies },
+      config: { ...config, providers: ["cursor"] },
+    }).getSnapshot();
+
+    const cursor = snapshot.providers[0]!;
+    expect(cursor.status).toBe("error");
+    expect(cursor.error).toContain("HTTP 500");
   });
 
   it("degrades to error on malformed JSON", async () => {
