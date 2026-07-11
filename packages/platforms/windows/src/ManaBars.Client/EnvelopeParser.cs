@@ -39,17 +39,19 @@ public static class EnvelopeParser
                     standardError));
         }
 
-        // A bare `null` (or a JSON literal like `42`) deserializes without throwing
-        // but is not an envelope; the missing snapshot/view catch that too.
-        if (envelope is null || envelope.Snapshot is null || envelope.View is null)
+        // A bare `null` deserializes without throwing but is not an envelope.
+        if (envelope is null)
         {
             return SidecarOutcome.Failure(
                 new SidecarError(
                     SidecarFailureKind.MalformedJson,
-                    "sidecar envelope is missing its version, snapshot or view",
+                    "sidecar output was not an envelope object",
                     standardError));
         }
 
+        // Version is checked BEFORE structure: on a future contract drift the
+        // snapshot/view shape may legitimately change, and the caller deserves the
+        // clean "unsupported version" signal rather than a misleading "malformed".
         if (envelope.Version != SupportedVersion)
         {
             return SidecarOutcome.Failure(
@@ -58,6 +60,16 @@ public static class EnvelopeParser
                     $"sidecar envelope version {envelope.Version} is unsupported (expected {SupportedVersion})",
                     standardError),
                 envelope);
+        }
+
+        // A supported-version envelope must carry both halves to be usable.
+        if (envelope.Snapshot is null || envelope.View is null)
+        {
+            return SidecarOutcome.Failure(
+                new SidecarError(
+                    SidecarFailureKind.MalformedJson,
+                    "sidecar envelope is missing its snapshot or view",
+                    standardError));
         }
 
         return SidecarOutcome.Success(envelope);

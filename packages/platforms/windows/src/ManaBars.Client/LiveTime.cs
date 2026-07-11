@@ -47,7 +47,8 @@ public static class LiveTime
 
         var local = TimeZoneInfo.ConvertTime(reset, timeZone);
         var weekday = FormatWeekday(local, culture);
-        var clock = local.ToString("HH:mm", CultureInfo.InvariantCulture);
+        // Weekday and clock both honor the locale, matching format.ts's Intl clock.
+        var clock = local.ToString("HH:mm", culture);
         return $"Reinicia {weekday} {clock} · {FormatDaysHours(remainingMs)}";
     }
 

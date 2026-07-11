@@ -83,13 +83,24 @@ public class EnvelopeParserTests
     [Theory]
     [InlineData("null")]
     [InlineData("42")]
-    [InlineData("{ \"version\": 1 }")] // no snapshot / view
-    [InlineData("{ \"version\": 1, \"snapshot\": {} }")] // no view
-    public void Structurally_incomplete_json_is_malformed(string stdout)
+    [InlineData("{ \"version\": 1 }")] // supported version, no snapshot / view
+    [InlineData("{ \"version\": 1, \"snapshot\": {} }")] // supported version, no view
+    public void Structurally_incomplete_supported_version_json_is_malformed(string stdout)
     {
         var outcome = EnvelopeParser.Parse(stdout);
 
         Assert.False(outcome.IsSuccess);
         Assert.Equal(SidecarFailureKind.MalformedJson, outcome.Error!.Kind);
+    }
+
+    [Fact]
+    public void Version_is_checked_before_structure_so_drift_reads_as_a_mismatch()
+    {
+        // A future envelope that dropped/renamed snapshot/view under a new version
+        // must report VersionMismatch, not a misleading MalformedJson.
+        var outcome = EnvelopeParser.Parse("{ \"version\": 99 }");
+
+        Assert.False(outcome.IsSuccess);
+        Assert.Equal(SidecarFailureKind.VersionMismatch, outcome.Error!.Kind);
     }
 }
