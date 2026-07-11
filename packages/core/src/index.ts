@@ -96,8 +96,8 @@ async function resolveProvider(args: {
       return cached;
     }
 
-    const credentialPath = resolveCredentialPath(name, config);
     const apiKey = config.apiKeys?.[name];
+    const credentialPath = resolveCredentialPath(name, config);
     const fresh = await build({ ports, credentialPath, apiKey, thresholds });
     await writeCachedProvider(ports.cache, fresh);
     return fresh;
@@ -129,5 +129,10 @@ function resolveCredentialPath(provider: string, config: ManabarsConfig): string
   const fallback = DEFAULT_CREDENTIAL_PATHS[provider as keyof typeof DEFAULT_CREDENTIAL_PATHS];
   if (fallback) return fallback;
 
-  throw new Error(`manabars: no credential path configured for provider "${provider}"`);
+  // Key-based providers (e.g. OpenRouter) authenticate with `apiKeys`, not a
+  // credential file, so they legitimately have no path. Only registered
+  // providers reach here (unregistered ones are skipped upstream), so the
+  // builder is the authority on what it needs — let it run and surface its own
+  // error (e.g. "openrouter: no API key configured").
+  return "";
 }

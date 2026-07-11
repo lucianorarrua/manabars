@@ -2,6 +2,7 @@
 export const PROVIDER_LABELS = {
   anthropic: "Claude",
   openai: "Codex",
+  openrouter: "OpenRouter",
 } as const;
 
 /** The display label for a provider, falling back to the raw name. */
