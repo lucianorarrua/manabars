@@ -5,6 +5,7 @@ import type { Pace } from "./contract.js";
 // 7d); Codex ships its own duration and does not use them.
 export const SESSION_WINDOW_SECONDS = 5 * 60 * 60; // five_hour
 export const WEEKLY_WINDOW_SECONDS = 7 * 24 * 60 * 60; // seven_day
+export const DAILY_WINDOW_SECONDS = 24 * 60 * 60; // Gemini daily request quota
 
 /**
  * Compute the stateless pace hint: usage percent vs. the elapsed fraction of the

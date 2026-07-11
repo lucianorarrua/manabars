@@ -176,6 +176,52 @@ export const ZAI_USAGE_HIGH = JSON.stringify({
   success: true,
 });
 
+/** A valid (non-expired) Gemini credentials file, as written by the Gemini CLI. */
+export const GOOGLE_CREDENTIALS = JSON.stringify({
+  access_token: "fixture-google-access-token",
+  refresh_token: "fixture-google-refresh-token",
+  id_token: "fixture-google-id-token",
+  scope: "https://www.googleapis.com/auth/cloud-platform",
+  token_type: "Bearer",
+  // Far in the future so the happy path never needs to refresh (epoch ms).
+  expiry_date: 4102444800000, // 2100-01-01
+});
+
+/** A Gemini credentials file whose access token has already expired. */
+export const GOOGLE_CREDENTIALS_EXPIRED = JSON.stringify({
+  access_token: "stale-google-access-token",
+  refresh_token: "old-google-refresh-token",
+  id_token: "old-google-id-token",
+  scope: "https://www.googleapis.com/auth/cloud-platform",
+  token_type: "Bearer",
+  expiry_date: 1000, // 1970 — long expired
+});
+
+/**
+ * A trimmed but real-shaped `retrieveUserQuota` response: the aggregate daily
+ * request quota plus two per-model buckets, with the plan tier folded in as
+ * `currentTier`. `remainingFraction` is the fraction still available, so used%
+ * is 1 − fraction (0.7 → 30%, 0.55 → 45%, 0.9 → 10%). Reset is the next UTC
+ * midnight after FIXED_NOW.
+ */
+export const GOOGLE_USAGE = JSON.stringify({
+  currentTier: { id: "legacy-tier", name: "Google AI Pro" },
+  buckets: [
+    { tokenType: "REQUESTS", remainingFraction: 0.7, resetTime: "2026-07-10T00:00:00Z" },
+    { tokenType: "REQUESTS", modelId: "gemini-2.5-pro", remainingFraction: 0.55, resetTime: "2026-07-10T00:00:00Z" },
+    { tokenType: "REQUESTS", modelId: "gemini-2.5-flash", remainingFraction: 0.9, resetTime: "2026-07-10T00:00:00Z" },
+  ],
+});
+
+/** Same shape but the aggregate daily quota is exhausted and Pro is in warn. */
+export const GOOGLE_USAGE_HIGH = JSON.stringify({
+  currentTier: { name: "Google AI Ultra" },
+  buckets: [
+    { tokenType: "REQUESTS", remainingFraction: 0, resetTime: "2026-07-10T00:00:00Z" },
+    { tokenType: "REQUESTS", modelId: "gemini-2.5-pro", remainingFraction: 0.15, resetTime: "2026-07-10T00:00:00Z" },
+  ],
+});
+
 export const FIXED_NOW = new Date("2026-07-09T14:00:00Z");
 
 /** Record of the HTTP requests the core issued, for assertions. */
@@ -195,6 +241,7 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
       readFile: async (path: string) => {
         if (path.includes(".claude")) return ANTHROPIC_CREDENTIALS;
         if (path.includes(".codex")) return OPENAI_CREDENTIALS;
+        if (path.includes(".gemini")) return GOOGLE_CREDENTIALS;
         throw new Error(`unexpected readFile: ${path}`);
       },
       writeFile: async () => {
@@ -214,6 +261,10 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
         throw new Error(`unexpected http get: ${request.url}`);
       },
       post: async (request) => {
+        // The Gemini usage endpoint is a POST; serve it here. Token refreshes
+        // (also POSTs) are not seeded by default, so they still surface.
+        httpLog.requests.push({ url: request.url, headers: request.headers });
+        if (request.url.includes("cloudcode-pa")) return { status: 200, body: GOOGLE_USAGE };
         throw new Error(`no token refresh expected in this test: ${request.url}`);
       },
     },
