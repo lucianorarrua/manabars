@@ -229,6 +229,42 @@ export const GOOGLE_LOAD_ULTRA = JSON.stringify({
   currentTier: { name: "Google AI Ultra" },
 });
 
+/**
+ * A GitHub Copilot `apps.json`, as written by the official device-flow sign-in:
+ * a map keyed by `"<host>:<app-id>"` whose value carries the `oauth_token`.
+ */
+export const COPILOT_CREDENTIALS = JSON.stringify({
+  "github.com:Iv1.b507a08c87ecfe98": {
+    user: "octocat",
+    oauth_token: "gho_fixture_copilot_token",
+    githubAppId: "Iv1.b507a08c87ecfe98",
+  },
+});
+
+/**
+ * A trimmed but real-shaped `copilot_internal/user` response on a Pro plan:
+ * the monthly premium-requests pool is capped (300 included, 75 remaining →
+ * 225 used, 75%), while completions are unlimited (uncapped). `quota_reset_date`
+ * is the monthly reset (a date-only string → UTC midnight).
+ */
+export const COPILOT_USAGE = JSON.stringify({
+  copilot_plan: "individual",
+  quota_reset_date: "2026-08-01",
+  quota_snapshots: {
+    premium_interactions: { entitlement: 300, remaining: 75, unlimited: false, percent_remaining: 25 },
+    completions: { entitlement: 0, remaining: 0, unlimited: true, percent_remaining: 100 },
+  },
+});
+
+/** Same shape but the premium-requests pool itself is unlimited (Business). */
+export const COPILOT_USAGE_UNLIMITED = JSON.stringify({
+  copilot_plan: "business",
+  quota_reset_date: "2026-08-01",
+  quota_snapshots: {
+    premium_interactions: { entitlement: 0, remaining: 0, unlimited: true, percent_remaining: 100 },
+  },
+});
+
 export const FIXED_NOW = new Date("2026-07-09T14:00:00Z");
 
 /** Record of the HTTP requests the core issued, for assertions. */
@@ -249,6 +285,7 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
         if (path.includes(".claude")) return ANTHROPIC_CREDENTIALS;
         if (path.includes(".codex")) return OPENAI_CREDENTIALS;
         if (path.includes(".gemini")) return GOOGLE_CREDENTIALS;
+        if (path.includes("github-copilot")) return COPILOT_CREDENTIALS;
         throw new Error(`unexpected readFile: ${path}`);
       },
       writeFile: async () => {
@@ -265,6 +302,7 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
         if (request.url.includes("chatgpt.com")) return { status: 200, body: OPENAI_USAGE };
         if (request.url.includes("openrouter.ai")) return { status: 200, body: OPENROUTER_KEY_CAPPED };
         if (request.url.includes("z.ai")) return { status: 200, body: ZAI_USAGE };
+        if (request.url.includes("copilot_internal")) return { status: 200, body: COPILOT_USAGE };
         throw new Error(`unexpected http get: ${request.url}`);
       },
       post: async (request) => {
