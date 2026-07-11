@@ -81,7 +81,7 @@ interface RefreshedToken {
  * does NOT return a new refresh token on a refresh grant, so we keep the
  * existing one. Recomputes `expiry_date` from `expires_in`.
  */
-export async function refreshGoogleToken(
+async function refreshGoogleToken(
   http: HttpClient,
   refreshToken: string,
   now: Date,
@@ -128,7 +128,7 @@ export async function refreshGoogleToken(
  * atomically. Unknown fields (`scope`, `token_type`, …) are preserved so the
  * official Gemini CLI keeps working (ADR 0002).
  */
-export async function writeBackGoogleCredentials(
+async function writeBackGoogleCredentials(
   fs: FileSystem,
   path: string,
   token: RefreshedToken,

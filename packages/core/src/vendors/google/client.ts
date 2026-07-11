@@ -1,20 +1,20 @@
 import type { HttpClient } from "../../ports.js";
 
 /**
- * Undocumented first-party Code Assist endpoint (ADR 0006). The Gemini CLI reads
- * the per-user daily request quota from `retrieveUserQuota`; there is no public
- * docs page, so the URL and response shape are verified against:
+ * Undocumented first-party Code Assist endpoints (ADR 0006). The daily request
+ * quota and the plan tier live behind two calls; there is no public docs page,
+ * so the URLs and response shapes are verified against:
  * - google-gemini/gemini-cli  packages/core/src/code_assist/types.ts
  *   (RetrieveUserQuotaResponse / BucketInfo, LoadCodeAssistResponse / GeminiUserTier)
  * - steipete/CodexBar         docs/gemini.md
  *
- * ASSUMPTION: the real CLI reads the plan tier from a separate `loadCodeAssist`
- * call. To keep this adapter a single fetch (mirroring the other OAuth-file
- * providers), we model the tier alongside the quota buckets as `currentTier`.
- * Behavior is exercised via mocked ports, so folding the two shapes is safe; the
- * exact wire split is an implementation detail of realism + isolation.
+ * `retrieveUserQuota` gives the quota buckets and is HARD-FAIL: a bad response
+ * degrades the whole provider to an error. `loadCodeAssist` gives the plan tier
+ * and is BEST-EFFORT: any failure yields a null tier so the quota bars — the
+ * primary value — are never blanked by a tier-endpoint hiccup.
  */
-const USAGE_URL = "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota";
+const QUOTA_URL = "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota";
+const LOAD_URL = "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist";
 
 /**
  * One daily-quota bucket. `remainingFraction` is 0–1 (fraction still available;
@@ -35,20 +35,43 @@ export interface GoogleTier {
   name?: string | null;
 }
 
-/** The raw usage payload. Only the fields the parser reads are typed. */
-export interface GoogleUsageResponse {
+/** The raw `retrieveUserQuota` wire response. */
+interface RetrieveUserQuotaResponse {
   buckets?: GoogleQuotaBucket[];
-  /** Plan tier; modeled here (real CLI sources it from `loadCodeAssist`). */
+}
+
+/** The raw `loadCodeAssist` wire response (only the tier is read). */
+interface LoadCodeAssistResponse {
   currentTier?: GoogleTier | null;
 }
 
-/** POST the Code Assist quota endpoint with the OAuth access token as a Bearer. */
+/** The combined usage view the parser + plan derivation consume. */
+export interface GoogleUsageResponse {
+  buckets?: GoogleQuotaBucket[];
+  currentTier?: GoogleTier | null;
+}
+
+/**
+ * Fetch the daily quota buckets (hard-fail) then the plan tier (best-effort).
+ * The quota call runs first so its hard-fail short-circuits before the
+ * best-effort tier call; a tier failure only nulls the plan.
+ */
 export async function fetchGoogleUsage(
   http: HttpClient,
   accessToken: string,
 ): Promise<GoogleUsageResponse> {
+  const buckets = await fetchQuota(http, accessToken);
+  const currentTier = await fetchTier(http, accessToken);
+  return { buckets, currentTier };
+}
+
+/** POST `retrieveUserQuota` (Bearer). Hard-fail: throws on any bad response. */
+async function fetchQuota(
+  http: HttpClient,
+  accessToken: string,
+): Promise<GoogleQuotaBucket[] | undefined> {
   const response = await http.post({
-    url: USAGE_URL,
+    url: QUOTA_URL,
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
@@ -61,8 +84,30 @@ export async function fetchGoogleUsage(
   }
 
   try {
-    return JSON.parse(response.body) as GoogleUsageResponse;
+    return (JSON.parse(response.body) as RetrieveUserQuotaResponse).buckets;
   } catch {
     throw new Error("google usage: response body was not valid JSON");
+  }
+}
+
+/**
+ * POST `loadCodeAssist` (Bearer). Best-effort: any failure (non-200, bad JSON,
+ * transport throw) yields `null` so the plan degrades gracefully to null without
+ * touching the quota bars.
+ */
+async function fetchTier(http: HttpClient, accessToken: string): Promise<GoogleTier | null> {
+  try {
+    const response = await http.post({
+      url: LOAD_URL,
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+    });
+    if (response.status !== 200) return null;
+    return (JSON.parse(response.body) as LoadCodeAssistResponse).currentTier ?? null;
+  } catch {
+    return null;
   }
 }

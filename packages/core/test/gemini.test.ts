@@ -3,11 +3,14 @@ import { createManabars } from "../src/index.js";
 import type { Ports } from "../src/ports.js";
 import {
   ANTHROPIC_CREDENTIALS,
+  ANTHROPIC_USAGE,
   FIXED_NOW,
   GOOGLE_CREDENTIALS,
   GOOGLE_CREDENTIALS_EXPIRED,
-  GOOGLE_USAGE,
-  GOOGLE_USAGE_HIGH,
+  GOOGLE_LOAD,
+  GOOGLE_LOAD_ULTRA,
+  GOOGLE_QUOTA,
+  GOOGLE_QUOTA_HIGH,
   makePorts,
 } from "./fixtures.js";
 
@@ -51,7 +54,7 @@ describe("gemini/google provider (#19)", () => {
     expect(byId.get("google:daily:gemini-2.5-flash")!.usedPct).toBe(10);
   });
 
-  it("populates the plan tier (Google AI Pro → AI Pro)", async () => {
+  it("populates the plan tier from loadCodeAssist (Google AI Pro → AI Pro)", async () => {
     const { ports } = makePorts();
     const snapshot = await createManabars({ ports, config: googleConfig }).getSnapshot();
     expect(snapshot.providers.find((p) => p.provider === "google")!.plan).toBe("AI Pro");
@@ -64,7 +67,8 @@ describe("gemini/google provider (#19)", () => {
           throw new Error(`unexpected http get: ${request.url}`);
         },
         post: async (request) => {
-          if (request.url.includes("cloudcode-pa")) return { status: 200, body: GOOGLE_USAGE_HIGH };
+          if (request.url.includes("retrieveUserQuota")) return { status: 200, body: GOOGLE_QUOTA_HIGH };
+          if (request.url.includes("loadCodeAssist")) return { status: 200, body: GOOGLE_LOAD_ULTRA };
           throw new Error(`unexpected http post: ${request.url}`);
         },
       },
@@ -77,6 +81,29 @@ describe("gemini/google provider (#19)", () => {
     expect(google.status).toBe("exhausted");
   });
 
+  it("keeps quota items and nulls the plan when loadCodeAssist fails (best-effort tier)", async () => {
+    const { ports } = makePorts({
+      http: {
+        get: async (request) => {
+          throw new Error(`unexpected http get: ${request.url}`);
+        },
+        post: async (request) => {
+          if (request.url.includes("retrieveUserQuota")) return { status: 200, body: GOOGLE_QUOTA };
+          // A tier-endpoint hiccup must NOT blank the quota bars.
+          if (request.url.includes("loadCodeAssist")) return { status: 503, body: "unavailable" };
+          throw new Error(`unexpected http post: ${request.url}`);
+        },
+      },
+    });
+    const snapshot = await createManabars({ ports, config: googleConfig }).getSnapshot();
+    const google = snapshot.providers.find((p) => p.provider === "google")!;
+
+    expect(google.status).not.toBe("error");
+    expect(google.plan).toBeNull();
+    expect(google.items.find((i) => i.id === "google:daily")!.usedPct).toBe(30);
+    expect(google.items.find((i) => i.id === "google:daily:gemini-2.5-pro")).toBeTruthy();
+  });
+
   it("infers the next-UTC-midnight reset when the bucket omits resetTime", async () => {
     const { ports } = makePorts({
       http: {
@@ -84,9 +111,10 @@ describe("gemini/google provider (#19)", () => {
           throw new Error("unexpected http get");
         },
         post: async (request) => {
-          if (request.url.includes("cloudcode-pa")) {
+          if (request.url.includes("retrieveUserQuota")) {
             return { status: 200, body: JSON.stringify({ buckets: [{ tokenType: "REQUESTS", remainingFraction: 0.5 }] }) };
           }
+          if (request.url.includes("loadCodeAssist")) return { status: 200, body: GOOGLE_LOAD };
           throw new Error(`unexpected http post: ${request.url}`);
         },
       },
@@ -101,7 +129,7 @@ describe("gemini/google provider (#19)", () => {
     const { ports, httpLog } = makePorts();
     await createManabars({ ports, config: googleConfig }).getSnapshot();
 
-    const req = httpLog.requests.find((r) => r.url.includes("cloudcode-pa"))!;
+    const req = httpLog.requests.find((r) => r.url.includes("retrieveUserQuota"))!;
     expect(req.url).toBe("https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota");
     expect(req.headers?.Authorization).toBe("Bearer fixture-google-access-token");
   });
@@ -153,10 +181,11 @@ function harness(seed: Record<string, string>): Harness {
       post: async (request) => {
         posts.push(request.url);
         if (request.url.includes("oauth2.googleapis.com")) return { status: 200, body: GOOGLE_REFRESH };
-        if (request.url.includes("cloudcode-pa")) {
+        if (request.url.includes("retrieveUserQuota")) {
           usageAuth.push(request.headers?.Authorization ?? "");
-          return { status: 200, body: GOOGLE_USAGE };
+          return { status: 200, body: GOOGLE_QUOTA };
         }
+        if (request.url.includes("loadCodeAssist")) return { status: 200, body: GOOGLE_LOAD };
         throw new Error(`unexpected post: ${request.url}`);
       },
     },
@@ -200,7 +229,11 @@ describe("gemini token refresh + atomic write-back (#19)", () => {
     const h = harness({ [GOOGLE_PATH]: GOOGLE_CREDENTIALS });
     await createManabars({ ports: h.ports, config: googleConfig }).getSnapshot();
 
-    expect(h.posts).toEqual(["https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota"]);
+    // Only the two usage POSTs — no refresh POST, no file write.
+    expect(h.posts).toEqual([
+      "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota",
+      "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
+    ]);
     expect(h.writes).toEqual([]);
     expect(h.renames).toEqual([]);
     expect(h.usageAuth).toContain("Bearer fixture-google-access-token");
@@ -267,10 +300,7 @@ describe("gemini failure paths degrade to a provider error (#19)", () => {
       },
       http: {
         get: async (request) => {
-          if (request.url.includes("anthropic.com")) {
-            const { ANTHROPIC_USAGE } = await import("./fixtures.js");
-            return { status: 200, body: ANTHROPIC_USAGE };
-          }
+          if (request.url.includes("anthropic.com")) return { status: 200, body: ANTHROPIC_USAGE };
           throw new Error(`unexpected get: ${request.url}`);
         },
         post: async (request) => {
@@ -282,18 +312,15 @@ describe("gemini failure paths degrade to a provider error (#19)", () => {
     expectGoogleErrorSnapshotIntact(await snapshotWith(ports));
   });
 
-  it("usage HTTP non-200 → error", async () => {
+  it("retrieveUserQuota HTTP non-200 → error", async () => {
     const { ports } = makePorts({
       http: {
         get: async (request) => {
-          if (request.url.includes("anthropic.com")) {
-            const { ANTHROPIC_USAGE } = await import("./fixtures.js");
-            return { status: 200, body: ANTHROPIC_USAGE };
-          }
+          if (request.url.includes("anthropic.com")) return { status: 200, body: ANTHROPIC_USAGE };
           throw new Error(`unexpected get: ${request.url}`);
         },
         post: async (request) => {
-          if (request.url.includes("cloudcode-pa")) return { status: 500, body: "boom" };
+          if (request.url.includes("retrieveUserQuota")) return { status: 500, body: "boom" };
           throw new Error(`unexpected post: ${request.url}`);
         },
       },
@@ -301,18 +328,15 @@ describe("gemini failure paths degrade to a provider error (#19)", () => {
     expectGoogleErrorSnapshotIntact(await snapshotWith(ports));
   });
 
-  it("malformed usage JSON → error", async () => {
+  it("malformed retrieveUserQuota JSON → error", async () => {
     const { ports } = makePorts({
       http: {
         get: async (request) => {
-          if (request.url.includes("anthropic.com")) {
-            const { ANTHROPIC_USAGE } = await import("./fixtures.js");
-            return { status: 200, body: ANTHROPIC_USAGE };
-          }
+          if (request.url.includes("anthropic.com")) return { status: 200, body: ANTHROPIC_USAGE };
           throw new Error(`unexpected get: ${request.url}`);
         },
         post: async (request) => {
-          if (request.url.includes("cloudcode-pa")) return { status: 200, body: "{not json" };
+          if (request.url.includes("retrieveUserQuota")) return { status: 200, body: "{not json" };
           throw new Error(`unexpected post: ${request.url}`);
         },
       },

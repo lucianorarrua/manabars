@@ -199,13 +199,11 @@ export const GOOGLE_CREDENTIALS_EXPIRED = JSON.stringify({
 
 /**
  * A trimmed but real-shaped `retrieveUserQuota` response: the aggregate daily
- * request quota plus two per-model buckets, with the plan tier folded in as
- * `currentTier`. `remainingFraction` is the fraction still available, so used%
- * is 1 − fraction (0.7 → 30%, 0.55 → 45%, 0.9 → 10%). Reset is the next UTC
- * midnight after FIXED_NOW.
+ * request quota plus two per-model buckets. `remainingFraction` is the fraction
+ * still available, so used% is 1 − fraction (0.7 → 30%, 0.55 → 45%, 0.9 → 10%).
+ * Reset is the next UTC midnight after FIXED_NOW.
  */
-export const GOOGLE_USAGE = JSON.stringify({
-  currentTier: { id: "legacy-tier", name: "Google AI Pro" },
+export const GOOGLE_QUOTA = JSON.stringify({
   buckets: [
     { tokenType: "REQUESTS", remainingFraction: 0.7, resetTime: "2026-07-10T00:00:00Z" },
     { tokenType: "REQUESTS", modelId: "gemini-2.5-pro", remainingFraction: 0.55, resetTime: "2026-07-10T00:00:00Z" },
@@ -214,12 +212,21 @@ export const GOOGLE_USAGE = JSON.stringify({
 });
 
 /** Same shape but the aggregate daily quota is exhausted and Pro is in warn. */
-export const GOOGLE_USAGE_HIGH = JSON.stringify({
-  currentTier: { name: "Google AI Ultra" },
+export const GOOGLE_QUOTA_HIGH = JSON.stringify({
   buckets: [
     { tokenType: "REQUESTS", remainingFraction: 0, resetTime: "2026-07-10T00:00:00Z" },
     { tokenType: "REQUESTS", modelId: "gemini-2.5-pro", remainingFraction: 0.15, resetTime: "2026-07-10T00:00:00Z" },
   ],
+});
+
+/** A trimmed but real-shaped `loadCodeAssist` response carrying the plan tier. */
+export const GOOGLE_LOAD = JSON.stringify({
+  currentTier: { id: "legacy-tier", name: "Google AI Pro" },
+});
+
+/** Same, for the Ultra tier (pairs with GOOGLE_QUOTA_HIGH). */
+export const GOOGLE_LOAD_ULTRA = JSON.stringify({
+  currentTier: { name: "Google AI Ultra" },
 });
 
 export const FIXED_NOW = new Date("2026-07-09T14:00:00Z");
@@ -261,10 +268,11 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
         throw new Error(`unexpected http get: ${request.url}`);
       },
       post: async (request) => {
-        // The Gemini usage endpoint is a POST; serve it here. Token refreshes
-        // (also POSTs) are not seeded by default, so they still surface.
+        // The Gemini Code Assist endpoints are POSTs; serve them here. Token
+        // refreshes (also POSTs) are not seeded by default, so they still surface.
         httpLog.requests.push({ url: request.url, headers: request.headers });
-        if (request.url.includes("cloudcode-pa")) return { status: 200, body: GOOGLE_USAGE };
+        if (request.url.includes("retrieveUserQuota")) return { status: 200, body: GOOGLE_QUOTA };
+        if (request.url.includes("loadCodeAssist")) return { status: 200, body: GOOGLE_LOAD };
         throw new Error(`no token refresh expected in this test: ${request.url}`);
       },
     },
