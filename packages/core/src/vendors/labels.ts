@@ -1,6 +1,7 @@
 /** Display labels per provider. Shared by the adapters and the error fallback. */
 export const PROVIDER_LABELS = {
   anthropic: "Claude",
+  google: "Gemini",
   openai: "Codex",
   openrouter: "OpenRouter",
   zai: "z.ai",

@@ -40,6 +40,7 @@ export const DEFAULT_THRESHOLDS: Thresholds = {
 export const DEFAULT_CREDENTIAL_PATHS = {
   anthropic: "~/.claude/.credentials.json",
   openai: "~/.codex/auth.json",
+  google: "~/.gemini/oauth_creds.json",
 } as const;
 
 /** Resolve partial thresholds against the defaults. */
