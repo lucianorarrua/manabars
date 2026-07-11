@@ -1,12 +1,14 @@
 # ManaBars
 
-Widget personal para monitorear el **uso de tus planes de IA** (Claude y Codex) directamente
-desde el escritorio, en tiempo real. Cada proveedor es una **barra de maná**: la ves vaciarse
+Widget personal para monitorear el **uso de tus planes de IA** (Claude, Codex, Copilot,
+Gemini, OpenRouter, z.ai y Cursor) directamente desde el escritorio, en tiempo real. Cada
+proveedor es una **barra de maná**: la ves vaciarse
 a medida que consumís tu cupo. Inspirado en
 [wilfison/ai-usagebar](https://github.com/wilfison/ai-usagebar), pero rediseñado con un
 **core multiplataforma** reutilizable y una **UI independiente por sistema operativo / escritorio**.
 
-> Estado: 🚧 MVP en desarrollo. Primera plataforma objetivo: **GNOME 50 (Linux)**.
+> Estado: 🚧 En desarrollo. **GNOME 50 (Linux)** funcional (orb + popup + preferencias) con
+> los 7 proveedores. Próximas plataformas: **Windows 11** y **macOS**, sobre el mismo core.
 
 ---
 
@@ -43,10 +45,11 @@ entornos sin reescribir la lógica:
 
 ## Alcance del MVP
 
-- **Proveedores:** Claude (Anthropic) y Codex (OpenAI), usando los **mismos mecanismos de auth**
-  que `ai-usagebar` (leer credenciales OAuth locales ya generadas por los CLIs oficiales).
-- **Plataforma:** GNOME 50 primero. Luego Windows 11 y, más adelante, macOS — todas
-  consumiendo el **mismo core**.
+- **Proveedores:** arrancó con Claude (Anthropic) y Codex (OpenAI) reutilizando los **mismos
+  mecanismos de auth** que `ai-usagebar` (credenciales OAuth locales de los CLIs oficiales), y
+  ya cubre además Copilot, Gemini, OpenRouter, z.ai y Cursor (ver [Proveedores](#proveedores)).
+- **Plataforma:** GNOME 50 primero (funcional). Luego Windows 11 y, más adelante, macOS —
+  todas consumiendo el **mismo core**.
 
 ## Proveedores
 
@@ -78,8 +81,9 @@ manabars/
 ├── packages/
 │   ├── core/               # Lógica reutilizable, sin UI
 │   │   └── src/
-│   │       ├── oauth/      # lectura + refresh de tokens (anthropic, openai, jwt)
+│   │       ├── oauth/      # lectura + refresh de tokens (anthropic, openai, google, jwt)
 │   │       └── vendors/    # adapter · fetch · parser por proveedor
+│   ├── presenter/          # lógica pura de presentación (compartida) — Vitest
 │   └── platforms/
 │       ├── gnome/          # Extensión GNOME Shell 50 (GJS) — MVP
 │       │   └── design/     # mockup.html — diseño de referencia a respetar
@@ -140,9 +144,14 @@ Todavía no implementado. La UI está en diseño
 
 ## Desarrollo
 
-La lógica pura (el *presenter*, que decide "qué mostrar") es la única capa con
-tests automáticos; el render nativo de cada plataforma se valida a ojo contra su
-`design/mockup.html`.
+La lógica pura tiene tests automáticos: el **core** (oauth · vendors · parser,
+un proveedor por adapter) y el **presenter** (que decide "qué mostrar"). El
+render nativo de cada plataforma se valida a ojo contra su `design/mockup.html`.
+
+```bash
+pnpm --filter @manabars/core test         # core: adapters + parsers (Vitest)
+pnpm --filter @manabars/core typecheck
+```
 
 ### GNOME
 
@@ -232,10 +241,11 @@ Todavía no implementado (ver [Build → macOS](#macos)).
 
 ## Roadmap
 
-- [ ] `core`: auth + refresh (Claude, Codex)
-- [ ] `core`: fetch + parseo de uso normalizado
-- [ ] UI GNOME 50 sobre el core (MVP)
-- [ ] Empaquetado de la extensión GNOME
+- [x] `core`: auth + refresh (Claude, Codex)
+- [x] `core`: fetch + parseo de uso normalizado
+- [x] `core`: proveedores wave 2 (Copilot, Gemini, OpenRouter, z.ai, Cursor)
+- [x] UI GNOME 50 sobre el core (MVP)
+- [ ] Empaquetado de la extensión GNOME (`.shell-extension.zip` para distribución)
 - [ ] UI Windows 11 sobre el mismo core
 - [ ] UI macOS sobre el mismo core
 
