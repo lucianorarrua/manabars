@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The sidecar-facing layer: spawn the bundled sidecar, parse its
+    { version, snapshot, view } envelope, and format live countdowns/freshness.
+    Deliberately targets plain `net8.0` (NOT net8.0-windows) with no WPF
+    reference, so it builds and unit-tests on any OS (spec #27). The WPF app
+    (#28/#29) references this and adds the Windows-only UI on top.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>ManaBars.Client</RootNamespace>
+    <AssemblyName>ManaBars.Client</AssemblyName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>
