@@ -116,6 +116,7 @@ type UsageItem = {
   limit?: number | null    // tope; null = sin tope
   unit?: string | null     // "USD" | "credits" | "messages" | ...
   resetsAt: string | null  // ISO 8601
+  windowSeconds?: number | null // duración de la ventana; null si el item no tiene ventana
   status: 'ok' | 'warn' | 'exhausted'
   pace?: Pace | null        // calculado por el core
 }

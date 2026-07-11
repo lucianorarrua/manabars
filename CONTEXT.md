@@ -87,12 +87,27 @@ Credits are not a special case: a credit balance is just a `UsageItem` with
   refreshed tokens atomically into that same file, keeping it authoritative so
   the official CLI keeps working. See ADR 0002.
 
+## Presentation
+
+- **Presenter** — a shared, platform-agnostic module that maps `(UsageSnapshot,
+  uiConfig) → ViewModel`. The single home of display logic (remaining, severity
+  tier, a provider's worst status, which items, window labels, the collapsed
+  summary). Pure data in, pure data out — no widgets. See ADR 0007.
+- **ViewModel** — display-ready **data** (not UI): semantic severity tiers, fill
+  percents (remaining), readouts, item lists, window labels, plus the raw
+  timestamps so each UI formats live countdowns itself. Native UIs render it
+  verbatim and never recompute it.
+- **Sidecar envelope** — what the sidecar prints on stdout:
+  `{ version, snapshot, view }` — both the raw `UsageSnapshot` and the resolved
+  `ViewModel`.
+
 ## Delivery
 
 - **Platform adapter** — a per-OS/desktop layer that consumes the core and
   renders the UI. GNOME imports the core as an ESM module; Windows/macOS run it
   as a **sidecar**.
-- **Sidecar** — the core compiled to a single executable that emits a
-  `UsageSnapshot` as JSON on each poll, then exits (not resident). Its invocation
-  contract is a strict seam: config in via CLI flags + env, one JSON snapshot out
-  on stdout, logs on stderr, exit 0 = snapshot produced. See ADR 0004.
+- **Sidecar** — the core + presenter compiled to a single executable that emits the
+  `{ version, snapshot, view }` envelope as JSON on each poll, then exits (not
+  resident). Its invocation contract is a strict seam: config in via CLI flags +
+  env, one JSON envelope out on stdout, logs on stderr, exit 0 = produced. See
+  ADR 0004 and ADR 0007.
