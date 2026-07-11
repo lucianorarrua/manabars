@@ -154,7 +154,7 @@ export const ZAI_USAGE = JSON.stringify({
       { type: "TIME_LIMIT", unit: 5, number: 1, usage: 100, currentValue: 28, percentage: 28, nextResetTime: 1772615765983 },
       // 5-hour window resets 2026-07-09T18:00:00Z (1783620000000 ms).
       { type: "TOKENS_LIMIT", unit: 3, number: 5, percentage: 44, nextResetTime: 1783620000000 },
-      // Weekly window resets 2026-07-14T00:00:00Z (1784001600000 ms).
+      // Weekly window resets 2026-07-14T00:00:00Z (1783987200000 ms).
       { type: "TOKENS_LIMIT", unit: 6, usage: 500000, currentValue: 120000, percentage: 24, nextResetTime: 1783987200000 },
     ],
     level: "pro",
