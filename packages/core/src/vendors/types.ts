@@ -7,6 +7,11 @@ export interface ProviderContext {
   ports: Ports;
   /** Resolved credential file path for this provider. */
   credentialPath: string;
+  /**
+   * Configured API key for this provider, for key-based adapters (OpenRouter,
+   * z.ai, …). `undefined` for OAuth-file providers, which read `credentialPath`.
+   */
+  apiKey?: string;
   thresholds: Thresholds;
 }
 
