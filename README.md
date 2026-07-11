@@ -188,10 +188,20 @@ pnpm --filter @manabars/gnome typecheck
 Logs: `journalctl --user -f | grep -i manabars`. Para sacar la extensión:
 `gnome-extensions disable manabars@lucianorarrua.github.io`.
 
-> **Gotcha:** si matás el shell a la fuerza, deja el archivo
-> `gnome-shell-disable-extensions` en `$XDG_RUNTIME_DIR` y en el siguiente arranque
-> entra en *safe mode* (desactiva todas las extensiones). Borralo antes de
-> relanzar: `rm -f "$XDG_RUNTIME_DIR/gnome-shell-disable-extensions"` (el script
+> **Gotcha — *safe mode*:** si el shell falla/crashea (o lo matás a la fuerza),
+> GNOME entra en *safe mode* y desactiva **todas** las extensiones de usuario. Ojo:
+> `gnome-extensions enable …` mete tu UUID en la lista pero **no** apaga ese
+> kill-switch global, así que `gnome-extensions show` sigue diciendo `Enabled: No`.
+> Diagnóstico y salida:
+> ```bash
+> gsettings get org.gnome.shell disable-user-extensions   # true = safe mode activo
+> gsettings set org.gnome.shell disable-user-extensions false   # reactivar extensiones
+> ```
+> El disparador en sesión real es el servicio
+> `org.gnome.Shell-disable-extensions.service` (visible en `journalctl --user`).
+> En el flujo headless, el gatillo es el archivo
+> `gnome-shell-disable-extensions` que queda en `$XDG_RUNTIME_DIR`; borralo antes de
+> relanzar con `rm -f "$XDG_RUNTIME_DIR/gnome-shell-disable-extensions"` (el script
 > `preview` ya lo hace).
 
 ### Windows
