@@ -64,7 +64,7 @@ degrada a `error` + último dato cacheado; nunca tumba el widget.
 | **Gemini (Google)** | ✅ | `~/.gemini/oauth_creds.json` (OAuth del Gemini CLI) | Consulta la Code Assist API (`retrieveUserQuota`) con el token del CLI. Cuotas diarias de requests (agregada y por modelo cuando el endpoint las reporta) en % usado, con reset y pace. Plan (Free / AI Pro / AI Ultra). Refresh + write-back atómico. |
 | **OpenRouter** | ✅ | API key (config) | Balance de créditos en USD (usado / límite), vía API **pública y documentada** (`/api/v1/auth/key`). Sin límite de gasto → uncapped, sin porcentaje falso. Sin concepto de plan. |
 | **z.ai (GLM)** | ✅ | API key (config) | Ventanas de tokens del GLM Coding Plan (rolling de 5h y semanal) en % usado, con reset y pace, vía endpoint interno (`/api/monitor/usage/quota/limit`). Plan (Lite/Pro/Max). Sin refresh. |
-| **Cursor** | 🔜 [#22](https://github.com/lucianorarrua/manabars/issues/22) | Cookie de sesión del navegador (port `cookies`) | Lee el uso del plan y el tier desde cursor.com con la sesión ya iniciada en tu navegador. |
+| **Cursor** | ✅ | Cookie de sesión del navegador (port `cookies`) | Reutiliza la cookie `WorkosCursorSessionToken` de cursor.com para consultar el uso del plan (requests incluidos en % o gasto en USD) con reset del ciclo de facturación y tier (Hobby / Pro / Pro+ / Ultra), vía endpoints internos (`/api/usage`, `/api/auth/stripe`). En GNOME la cookie se extrae de perfiles Chromium (SQLite + desencriptado v10/v11 vía keyring) y Firefox (SQLite plano). Si no hay sesión, degrada a `error` con mensaje accionable ("inicia sesión en cursor.com"). |
 
 Rutas de credenciales y API keys son configurables.
 
