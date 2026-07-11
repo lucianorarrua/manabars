@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { presentWidget } from "../src/presenter/index.js";
+import { presentWidget } from "../src/index.js";
 import {
   NOW,
   amountItem,

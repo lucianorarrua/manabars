@@ -6,13 +6,14 @@ plus a popup **accordion** of every Claude/Codex quota, rendered over
 
 ## Shape
 
-- **`src/presenter/`** — the pure, platform-agnostic presenter: it maps a core
+- **[`@manabars/presenter`](../../presenter)** — the pure, platform-agnostic
+  presenter (a shared workspace package, no longer a local copy): it maps a core
   `UsageSnapshot` + a `UiConfig` to a fully-resolved `WidgetView` that the GJS
   layer paints verbatim. **All UI logic lives here** (severity→color, the
   "remaining" idiom for orb + bars + summary, the orb's tracked window,
-  reset/window formatting, freshness, panel modes) so it is
-  testable without a running GNOME Shell. This is the single automated test seam
-  (`test/presenter.test.ts`, Vitest).
+  reset/window formatting, freshness, panel modes) so it is testable without a
+  running GNOME Shell. It owns the single automated test seam (Vitest); GNOME
+  imports it and only paints the `WidgetView`.
 - **`src/ext/`** — the GJS layer (runs only inside gnome-shell):
   - `extension.js` / `prefs.js` — the extension and libadwaita preferences entries.
   - `ports.js` — the six core ports on Gio / libsoup / GLib (fs with atomic
@@ -51,12 +52,15 @@ gotchas, see the root [README → Desarrollo](../../../README.md#desarrollo).
 
 ## Test & typecheck
 
+The presenter — GNOME's only pure, testable logic — now lives in its own package,
+so its Vitest suite and typecheck run there:
+
 ```bash
-pnpm --filter @manabars/gnome test        # presenter (Vitest)
-pnpm --filter @manabars/gnome typecheck   # presenter seam
+pnpm --filter @manabars/presenter test        # presenter (Vitest)
+pnpm --filter @manabars/presenter typecheck   # presenter seam
 ```
 
-GJS rendering (St/Clutter, the Cairo orb) and the port implementations are not
+The GJS layer (St/Clutter, the Cairo orb) and the port implementations are not
 unit-tested — the presenter is the seam. They are verified by the AGENTS.md
 render-and-compare visual workflow and by running the extension against real
 credentials (spec #8, "Testing Decisions").

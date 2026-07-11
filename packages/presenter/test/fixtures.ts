@@ -1,6 +1,6 @@
 import type { ProviderStatus, ProviderUsage, Status, UsageItem, UsageSnapshot } from "@manabars/core";
 import { statusForPct } from "@manabars/core";
-import type { UiConfig } from "../src/presenter/index.js";
+import type { UiConfig } from "../src/index.js";
 
 /** A stable "now" the reset/freshness assertions are pinned to. */
 export const NOW = new Date("2026-07-09T14:00:00Z");
