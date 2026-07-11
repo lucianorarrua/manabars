@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-07-11T20:03:07.673Z",
+    "providers": [
+      {
+        "provider": "anthropic",
+        "label": "Claude",
+        "plan": "Team 5x",
+        "status": "ok",
+        "stale": false,
+        "fetchedAt": "2026-07-11T20:03:06.000Z",
+        "items": [
+          { "id": "anthropic:session", "kind": "session", "label": "Session", "display": "percent", "usedPct": 16, "resetsAt": "2026-07-11T22:26:00.000Z", "windowSeconds": 18000, "status": "ok" },
+          { "id": "anthropic:weekly", "kind": "weekly", "label": "Weekly", "display": "percent", "usedPct": 24, "resetsAt": "2026-07-12T00:00:00.000Z", "windowSeconds": 604800, "status": "ok" },
+          { "id": "anthropic:weekly:fable", "kind": "weekly", "label": "Weekly · Fable", "model": "claude-fable", "display": "percent", "usedPct": 2, "resetsAt": "2026-07-12T00:00:00.000Z", "windowSeconds": 604800, "status": "ok" }
+        ]
+      },
+      {
+        "provider": "openai",
+        "label": "Codex",
+        "plan": "ChatGPT Plus",
+        "status": "ok",
+        "stale": false,
+        "fetchedAt": "2026-07-11T20:03:05.000Z",
+        "items": [
+          { "id": "openai:session", "kind": "session", "label": "Session", "display": "percent", "usedPct": 1, "resetsAt": "2026-07-12T01:03:00.000Z", "windowSeconds": 18000, "status": "ok" },
+          { "id": "openai:weekly", "kind": "weekly", "label": "Weekly", "display": "percent", "usedPct": 0, "resetsAt": "2026-07-18T02:20:00.000Z", "windowSeconds": 604800, "status": "ok" },
+          { "id": "openai:credits", "kind": "credits", "label": "Credits", "display": "amount", "used": 0, "limit": 0, "unit": "USD", "status": "ok" }
+        ]
+      }
+    ]
+  },
+  "view": {
+    "orb": { "fillPct": 84, "color": "green", "strokeColor": "green", "readout": "84%" },
+    "panelText": "84%",
+    "popup": {
+      "title": "MANABARS",
+      "freshnessText": "act. hace 1s",
+      "refreshLabel": "Actualizar todo",
+      "prefsLabel": "Preferencias",
+      "providers": [
+        {
+          "id": "anthropic", "name": "Claude", "iconId": "anthropic",
+          "orbFillPct": 84, "orbColor": "green",
+          "summaryReadout": "84%", "summaryColor": "green",
+          "plan": "Team 5x", "stale": false, "staleText": null, "errorText": null,
+          "bars": [
+            { "id": "anthropic:session", "label": "Session", "fillPct": 84, "color": "green", "readout": "84%", "resetText": "Reinicia en 2h 23m", "windowHint": "ventana 5h" },
+            { "id": "anthropic:weekly", "label": "Weekly", "fillPct": 76, "color": "green", "readout": "76%", "resetText": "Reinicia sáb 02:00 · 2h", "windowHint": "ventana 7d" },
+            { "id": "anthropic:weekly:fable", "label": "Weekly · Fable", "fillPct": 98, "color": "green", "readout": "98%", "resetText": "Reinicia sáb 02:00 · 2h", "windowHint": "ventana 7d" }
+          ]
+        },
+        {
+          "id": "openai", "name": "Codex", "iconId": "openai",
+          "orbFillPct": 99, "orbColor": "green",
+          "summaryReadout": "99%", "summaryColor": "green",
+          "plan": "ChatGPT Plus", "stale": false, "staleText": null, "errorText": null,
+          "bars": [
+            { "id": "openai:session", "label": "Session", "fillPct": 99, "color": "green", "readout": "99%", "resetText": "Reinicia en 5h 0m", "windowHint": "ventana 5h" },
+            { "id": "openai:weekly", "label": "Weekly", "fillPct": 100, "color": "green", "readout": "100%", "resetText": "Reinicia vie 23:17 · 6d 23h", "windowHint": "ventana 7d" },
+            { "id": "openai:credits", "label": "Credits", "fillPct": null, "color": "green", "readout": "$0", "resetText": null, "windowHint": null }
+          ]
+        }
+      ]
+    }
+  }
+}
