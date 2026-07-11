@@ -54,11 +54,22 @@ The WPF app needs the bundled sidecar; build it first (see
 dotnet run --project src/ManaBars.App/ManaBars.App.csproj
 ```
 
-For the AGENTS.md render-and-compare workflow, a dev-only flag renders the real
-flyout (both themes) from a canned envelope to PNGs, without the tray:
+Right-click the tray icon for **Actualizar todo**, **Ajustes…** (the Win11-style
+settings window: principal provider, panel label, orb window, poll interval,
+theme, autostart, and per-provider on/off + credential-path overrides) and
+**Salir**. Settings persist to `%APPDATA%\ManaBars\settings.json` and apply live;
+theme `auto` follows the Windows theme at runtime. Autostart uses the per-user
+`Run` key.
+
+Dev-only flags (AGENTS.md render-and-compare + headless checks), without the tray:
 
 ```powershell
+# Flyout (both themes) from a canned envelope → PNGs
 dotnet run --project src/ManaBars.App/ManaBars.App.csproj -- --render src/ManaBars.App/dev/mockup-fixture.json <outDir>
+# Settings window (both themes) → PNGs
+dotnet run --project src/ManaBars.App/ManaBars.App.csproj -- --render-settings <outDir>
+# Headless checks for settings persistence, autostart, and config building
+dotnet run --project src/ManaBars.App/ManaBars.App.csproj -- --selftest <reportFile>
 ```
 
 ## UI fidelity

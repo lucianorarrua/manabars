@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ManaBars.App.Services;
 using ManaBars.App.ViewModels;
 using ManaBars.App.Views;
 using ManaBars.Client;
@@ -36,6 +37,70 @@ internal static class DesignRender
 
         RenderTheme(ApplicationTheme.Light, "flyout-light.png", Color.FromRgb(0xE8, 0xE8, 0xE8), outcome, now, culture, outDir);
         RenderTheme(ApplicationTheme.Dark, "flyout-dark.png", Color.FromRgb(0x20, 0x20, 0x20), outcome, now, culture, outDir);
+    }
+
+    /// <summary>Render the settings window (both themes) for the render-and-compare.</summary>
+    public static void RunSettings(string outDir)
+    {
+        Directory.CreateDirectory(outDir);
+        RenderSettingsTheme(ApplicationTheme.Light, "settings-light.png", outDir);
+        RenderSettingsTheme(ApplicationTheme.Dark, "settings-dark.png", outDir);
+    }
+
+    private static void RenderSettingsTheme(ApplicationTheme theme, string fileName, string outDir)
+    {
+        ApplicationThemeManager.Apply(theme);
+
+        // The real FluentWindow paints its own Mica/theme backdrop, which a visual
+        // RenderTargetBitmap can't capture; composite over the theme's base color so
+        // the PNG reads like the running window.
+        var background = theme == ApplicationTheme.Dark
+            ? Color.FromRgb(0x20, 0x20, 0x20)
+            : Color.FromRgb(0xF3, 0xF3, 0xF3);
+
+        var vm = new SettingsViewModel(new AppConfig(), autostart: false);
+        var window = new SettingsWindow(vm)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -10000,
+            Top = 0,
+            // Tall enough that the whole scrollable content (incl. the Providers
+            // section) shows in one shot rather than clipping at the ScrollViewer.
+            Height = 940,
+            ShowActivated = false,
+        };
+        window.Show();
+        window.UpdateLayout();
+
+        var width = (int)Math.Ceiling(window.Width);
+        var height = (int)Math.Ceiling(window.Height);
+
+        var content = (FrameworkElement)window.Content;
+        content.Measure(new Size(width, height));
+        content.Arrange(new Rect(0, 0, width, height));
+        content.UpdateLayout();
+
+        var rendered = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        rendered.Render(content);
+
+        var composed = new DrawingVisual();
+        using (var dc = composed.RenderOpen())
+        {
+            dc.DrawRectangle(new SolidColorBrush(background), null, new Rect(0, 0, width, height));
+            dc.DrawImage(rendered, new Rect(0, 0, width, height));
+        }
+
+        var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(composed);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using (var stream = File.Create(Path.Combine(outDir, fileName)))
+        {
+            encoder.Save(stream);
+        }
+
+        window.Close();
     }
 
     private static void RenderTheme(
