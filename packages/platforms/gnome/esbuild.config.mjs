@@ -37,10 +37,15 @@ export function prepareOut() {
   mkdirSync(OUT, { recursive: true });
 }
 
-/** Copy metadata, stylesheet and schema, then compile the schema in place. */
+/** Shared cross-platform assets live at the repo root (see assets/README.md). */
+const REPO_ROOT = join(ROOT, "..", "..", "..");
+
+/** Copy metadata, stylesheet, provider logos and schema, then compile the schema. */
 export function copyAssets() {
   cpSync(join(ROOT, "static/metadata.json"), join(OUT, "metadata.json"));
   cpSync(join(ROOT, "static/stylesheet.css"), join(OUT, "stylesheet.css"));
+  // Provider logos are loaded at runtime, so ship them in the bundle.
+  cpSync(join(REPO_ROOT, "assets/logos"), join(OUT, "logos"), { recursive: true });
   mkdirSync(join(OUT, "schemas"), { recursive: true });
   cpSync(join(ROOT, "static/schemas"), join(OUT, "schemas"), { recursive: true });
   execFileSync("glib-compile-schemas", [join(OUT, "schemas")], { stdio: "inherit" });

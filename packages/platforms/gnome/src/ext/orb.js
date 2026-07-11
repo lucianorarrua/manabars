@@ -1,8 +1,9 @@
 /**
  * The top-bar mana orb: an `St.DrawingArea` that paints the liquid sphere via the
  * pure `drawOrb` (see orb-draw.js / design/orb-animation.md) and animates it with
- * a Clutter timeline. The orb *drains* — its level is the principal provider's
- * remaining session quota; its color is the provider's worst severity.
+ * a Clutter timeline. The orb *drains* — level and color both come from the
+ * tracked window (`orb-window`, default session): the panel chip reads the
+ * principal provider, and the popup reuses this same actor per provider header.
  *
  * The timeline runs only while the actor is mapped and is skipped when animations
  * are disabled (reduced motion), so the resident cost at rest is zero (spec #8).

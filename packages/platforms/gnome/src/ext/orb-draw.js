@@ -1,5 +1,5 @@
 /**
- * Pure Cairo drawing of the mana orb, reproducing design/manabars-orb.svg (see
+ * Pure Cairo drawing of the mana orb, reproducing assets/orb/manabars-orb.svg (see
  * design/orb-animation.md). Kept free of St/Clutter so it can be exercised with a
  * plain Cairo surface (the orb's only headless-verifiable seam) and imported by
  * `orb.js`, which owns the St actor + the animation timeline.
@@ -48,14 +48,14 @@ export const PALETTE = {
   },
 };
 
-// The five bubbles: base x, radius, rise period (s) and start delay (s),
-// mirroring .mb-b1..b5 in the SVG.
+// The five bubbles: base x, radius, per-bubble white opacity, rise period (s)
+// and start delay (s), mirroring .mb-b1..b5 (and their fill alphas) in the SVG.
 const BUBBLES = [
-  { x: 80, r: 3.6, period: 3.6, delay: 0.0 },
-  { x: 118, r: 2.6, period: 4.6, delay: 0.7 },
-  { x: 96, r: 3.0, period: 4.1, delay: 1.5 },
-  { x: 128, r: 2.2, period: 5.2, delay: 2.2 },
-  { x: 66, r: 2.4, period: 4.4, delay: 3.0 },
+  { x: 80, r: 3.6, op: 0.7, period: 3.6, delay: 0.0 },
+  { x: 118, r: 2.6, op: 0.6, period: 4.6, delay: 0.7 },
+  { x: 96, r: 3.0, op: 0.62, period: 4.1, delay: 1.5 },
+  { x: 128, r: 2.2, op: 0.5, period: 5.2, delay: 2.2 },
+  { x: 66, r: 2.4, op: 0.55, period: 4.4, delay: 3.0 },
 ];
 
 /** Paint one orb frame. `fill` is 0–1 remaining, `elapsed` seconds. */
@@ -144,7 +144,9 @@ function drawBubbles(cr, surface, t, animating) {
     const alpha = bubbleAlpha(progress);
     if (alpha <= 0) continue;
     const scale = 0.6 + 0.4 * progress;
-    cr.setSourceRGBA(1, 1, 1, alpha * 0.7);
+    // Effective opacity = the mb-bubble rise/fade envelope × the bubble's own
+    // fill alpha, matching the SVG (fixed fill alpha animated by opacity keyframes).
+    cr.setSourceRGBA(1, 1, 1, alpha * b.op);
     cr.arc(b.x, y, b.r * scale, 0, TAU);
     cr.fill();
   }
@@ -162,22 +164,25 @@ function drawRings(cr, p) {
 }
 
 function drawGloss(cr) {
-  // Top-left gloss: ellipse rx27 ry16 rotated −25° at (72,60).
+  // Top-left gloss: ellipse rx27 ry16 rotated −25° at (72,60). The save/restore
+  // only isolates the CTM used to build the ellipse path — the white source is
+  // set *after* restore (restore reverts the source too, so setting it before
+  // would leave the fill using the previous, dark ring color; see SVG fidelity).
   cr.save();
-  cr.setSourceRGBA(1, 1, 1, 0.55);
   cr.translate(72, 60);
   cr.rotate((-25 * Math.PI) / 180);
   cr.scale(27, 16);
   cr.arc(0, 0, 1, 0, TAU);
   cr.restore();
+  cr.setSourceRGBA(1, 1, 1, 0.55);
   cr.fill();
   // Faint lower reflection.
   cr.save();
-  cr.setSourceRGBA(1, 1, 1, 0.16);
   cr.translate(128, 142);
   cr.scale(11, 5);
   cr.arc(0, 0, 1, 0, TAU);
   cr.restore();
+  cr.setSourceRGBA(1, 1, 1, 0.16);
   cr.fill();
 }
 

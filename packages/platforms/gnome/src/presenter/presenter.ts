@@ -1,22 +1,30 @@
 /**
  * The pure presenter: `(UsageSnapshot, UiConfig)` → a fully resolved
  * `WidgetView` the GJS layer paints verbatim. This is where *all* UI logic
- * lives — severity→color, used-vs-remaining, session summary, worst-status orb
- * color, reset/window formatting, freshness, panel modes — so it is testable
- * without a running GNOME Shell (spec #8, ADR 0005).
+ * lives — severity→color, the "remaining" idiom (orb, bars and summary all show
+ * what is left), the orb's tracked window, reset/window formatting, freshness,
+ * panel modes — so it is testable without a running GNOME Shell (spec #8, ADR 0005).
  */
 
 import type { ProviderUsage, UsageItem, UsageSnapshot } from "@manabars/core";
 import {
-  amountReadout,
   clampPct,
   formatHoursMinutesCompact,
   freshnessText,
+  remainingAmountReadout,
   resetText,
   severityFromStatus,
   windowHint,
 } from "./format.js";
-import type { BarView, OrbView, PopupView, ProviderView, UiConfig, WidgetView } from "./types.js";
+import type {
+  BarView,
+  OrbView,
+  OrbWindow,
+  PopupView,
+  ProviderView,
+  UiConfig,
+  WidgetView,
+} from "./types.js";
 
 const DEFAULT_TIME_ZONE = "UTC";
 const DEFAULT_LOCALE = "es";
@@ -35,7 +43,7 @@ export function presentWidget(snapshot: UsageSnapshot, config: UiConfig): Widget
   const locale = config.locale ?? DEFAULT_LOCALE;
   const ctx = { now: config.now, timeZone, locale };
 
-  const providers = snapshot.providers.map((p) => presentProvider(p, ctx));
+  const providers = snapshot.providers.map((p) => presentProvider(p, ctx, config.orbWindow));
   const orb = presentOrb(snapshot, config);
 
   return {
@@ -76,21 +84,37 @@ function oldestFetchedAt(providers: ProviderUsage[]): string | null {
   return oldest;
 }
 
-/** The provider's session item — the one the orb and the collapsed summary read. */
+/** The provider's session item — the default window the orb and summary read. */
 function sessionOf(provider: ProviderUsage): UsageItem | undefined {
   return provider.items.find((i) => i.kind === "session");
 }
 
-function presentProvider(provider: ProviderUsage, ctx: FormatCtx): ProviderView {
-  const errored = provider.status === "error";
-  const session = sessionOf(provider);
+/**
+ * The item the orb + collapsed summary track, per the `orb-window` setting:
+ * the session item, or the (aggregate) weekly item. Falls back to session when
+ * the chosen window has no item so the header never goes blank unnecessarily.
+ */
+function trackedItemOf(provider: ProviderUsage, orbWindow: OrbWindow): UsageItem | undefined {
+  const kind = orbWindow === "weekly" ? "weekly" : "session";
+  return provider.items.find((i) => i.kind === kind) ?? sessionOf(provider);
+}
 
-  const summary = summaryFor(provider, session, errored);
+function presentProvider(
+  provider: ProviderUsage,
+  ctx: FormatCtx,
+  orbWindow: OrbWindow,
+): ProviderView {
+  const errored = provider.status === "error";
+  const tracked = trackedItemOf(provider, orbWindow);
+
+  const summary = summaryFor(provider, tracked, errored);
 
   return {
     id: provider.provider,
     name: provider.label,
     iconId: provider.provider,
+    orbFillPct: summary.fillPct,
+    orbColor: summary.color,
     summaryReadout: summary.readout,
     summaryColor: summary.color,
     plan: provider.plan,
@@ -101,14 +125,18 @@ function presentProvider(provider: ProviderUsage, ctx: FormatCtx): ProviderView 
   };
 }
 
-function summaryFor(provider: ProviderUsage, session: UsageItem | undefined, errored: boolean) {
-  if (errored) return { readout: "—", color: severityFromStatus("error") };
-  if (session && session.usedPct != null) {
-    // Collapsed shows the session % *used* (the popup's fill idiom), in its own
-    // severity color.
-    return { readout: `${clampPct(session.usedPct)}%`, color: severityFromStatus(session.status) };
+/**
+ * The collapsed header readout/level/color: the tracked window's *remaining*
+ * quota (100 − used) in its own severity color — the same idiom as the orb it
+ * sits beside, so the number and the orb never disagree.
+ */
+function summaryFor(provider: ProviderUsage, tracked: UsageItem | undefined, errored: boolean) {
+  if (errored) return { readout: "—", color: severityFromStatus("error"), fillPct: 0 };
+  if (tracked && tracked.usedPct != null) {
+    const remaining = clampPct(100 - tracked.usedPct);
+    return { readout: `${remaining}%`, color: severityFromStatus(tracked.status), fillPct: remaining };
   }
-  return { readout: "—", color: severityFromStatus(provider.status) };
+  return { readout: "—", color: severityFromStatus(provider.status), fillPct: 0 };
 }
 
 function presentBar(item: UsageItem, ctx: FormatCtx): BarView {
@@ -119,7 +147,7 @@ function presentBar(item: UsageItem, ctx: FormatCtx): BarView {
     fillPct: fillFor(item),
     color: severityFromStatus(item.status),
     readout: isAmount
-      ? amountReadout({ used: item.used, limit: item.limit, unit: item.unit })
+      ? remainingAmountReadout({ used: item.used, limit: item.limit, unit: item.unit })
       : percentReadout(item.usedPct),
     resetText: resetText({
       resetsAt: item.resetsAt,
@@ -132,26 +160,26 @@ function presentBar(item: UsageItem, ctx: FormatCtx): BarView {
   };
 }
 
-/** Bars fill with usage. Uncapped percent and balance-only amounts fill `null`. */
+/** Bars drain: the fill is what is *left*. Uncapped/balance-only items fill `null`. */
 function fillFor(item: UsageItem): number | null {
   if (item.display === "amount") {
     const { used, limit } = item;
     if (typeof used === "number" && typeof limit === "number" && limit > 0) {
-      return clampPct((used / limit) * 100);
+      return clampPct(((limit - used) / limit) * 100);
     }
     return null;
   }
-  return item.usedPct != null ? clampPct(item.usedPct) : null;
+  return item.usedPct != null ? clampPct(100 - item.usedPct) : null;
 }
 
 function percentReadout(usedPct: number | null): string {
-  return usedPct != null ? `${clampPct(usedPct)}%` : "Sin límite";
+  return usedPct != null ? `${clampPct(100 - usedPct)}%` : "Sin límite";
 }
 
 /**
- * The orb drains: fill + readout are the principal provider's remaining session
- * quota (100 − usedPct); color/stroke are its *worst* status so a hot weekly
- * window still alerts even when the session is fine.
+ * The orb drains: fill, color/stroke and readout all come from the *same* window
+ * the user tracks (`orb-window`, default session) on the principal provider — one
+ * self-consistent object, never a full-but-orange contradiction.
  */
 function presentOrb(snapshot: UsageSnapshot, config: UiConfig): OrbView {
   const principal = selectPrincipal(snapshot.providers, config.principalProvider);
@@ -159,8 +187,9 @@ function presentOrb(snapshot: UsageSnapshot, config: UiConfig): OrbView {
     return { fillPct: 0, color: "green", strokeColor: "green", readout: "—" };
   }
 
-  const color = severityFromStatus(principal.status);
-  const remaining = principalRemaining(principal);
+  const tracked = trackedItemOf(principal, config.orbWindow);
+  const color = severityFromStatus(tracked?.status ?? principal.status);
+  const remaining = principalRemaining(principal, config.orbWindow);
   return {
     fillPct: remaining ?? 0,
     color,
@@ -173,11 +202,11 @@ function selectPrincipal(providers: ProviderUsage[], principalId: string): Provi
   return providers.find((p) => p.provider === principalId) ?? providers[0] ?? null;
 }
 
-/** Remaining session %, or `null` when the principal has no readable session. */
-function principalRemaining(principal: ProviderUsage): number | null {
-  const session = sessionOf(principal);
-  if (!session || session.usedPct == null) return null;
-  return clampPct(100 - session.usedPct);
+/** Remaining % of the tracked window, or `null` when it has no readable value. */
+function principalRemaining(principal: ProviderUsage, orbWindow: OrbWindow): number | null {
+  const tracked = trackedItemOf(principal, orbWindow);
+  if (!tracked || tracked.usedPct == null) return null;
+  return clampPct(100 - tracked.usedPct);
 }
 
 function presentPanelText(
@@ -199,16 +228,16 @@ function presentPanelText(
   }
 }
 
-/** "3h12m" for the compact panel label, from the principal session reset. */
+/** "3h12m" for the compact panel label, from the reset of the tracked window. */
 function principalSessionResetCompact(
   snapshot: UsageSnapshot,
   config: UiConfig,
   ctx: FormatCtx,
 ): string | null {
   const principal = selectPrincipal(snapshot.providers, config.principalProvider);
-  const session = principal ? sessionOf(principal) : undefined;
-  if (!session?.resetsAt) return null;
-  const reset = new Date(session.resetsAt);
+  const tracked = principal ? trackedItemOf(principal, config.orbWindow) : undefined;
+  if (!tracked?.resetsAt) return null;
+  const reset = new Date(tracked.resetsAt);
   if (Number.isNaN(reset.getTime())) return null;
   return formatHoursMinutesCompact(reset.getTime() - ctx.now.getTime());
 }

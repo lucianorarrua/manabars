@@ -11,7 +11,7 @@ import { ManabarsIndicator } from "./indicator.js";
 export default class ManabarsExtension extends Extension {
   enable() {
     this._settings = this.getSettings();
-    this._indicator = new ManabarsIndicator(this._settings, () => this.openPreferences());
+    this._indicator = new ManabarsIndicator(this._settings, () => this.openPreferences(), this.path);
     Main.panel.addToStatusArea(this.uuid, this._indicator);
   }
 

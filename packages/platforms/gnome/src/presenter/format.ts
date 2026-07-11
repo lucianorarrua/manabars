@@ -84,12 +84,17 @@ export function formatHoursMinutesCompact(ms: number): string {
   return formatHoursMinutes(ms).replace(/\s+/g, "");
 }
 
-/** "4d 9h" (long reset relative part). Sub-day → "9h"; never negative. */
+/** "4d 9h" (long reset relative part). Sub-day → "9h"; sub-hour → "12m"; never negative. */
 export function formatDaysHours(ms: number): string {
   const totalHours = Math.max(0, Math.floor(ms / 3600000));
   const days = Math.floor(totalHours / 24);
   const hours = totalHours % 24;
-  return days > 0 ? `${days}d ${hours}h` : `${hours}h`;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h`;
+  // Under an hour on a long window: "0h" reads as "already reset", so drop to
+  // minutes ("42m") the way the short-window relative text does.
+  const minutes = Math.max(0, Math.round(ms / 60000));
+  return `${minutes}m`;
 }
 
 /** Spanish short weekday, e.g. "dom" — ICU trailing period stripped. */
@@ -145,6 +150,28 @@ export function amountReadout(args: {
   if (hasLimit) return formatQuantity(limit, unit);
   if (hasUsed) return formatQuantity(used, unit);
   return "Sin límite";
+}
+
+/**
+ * The remaining-idiom readout for an amount item. When both used and limit are
+ * known it shows what is *left* over the limit ("2 / 5", "$7.5 / $20"); a bare
+ * balance ("$12.5") or an uncapped item ("Sin límite") is shown verbatim, since
+ * a balance already *is* the remaining and an uncapped item has nothing to drain.
+ */
+export function remainingAmountReadout(args: {
+  used: number | null | undefined;
+  limit: number | null | undefined;
+  unit: string | null | undefined;
+}): string {
+  const { used, limit, unit } = args;
+  const hasUsed = typeof used === "number" && Number.isFinite(used);
+  const hasLimit = typeof limit === "number" && Number.isFinite(limit);
+
+  if (hasUsed && hasLimit) {
+    const remaining = Math.max(0, (limit as number) - (used as number));
+    return `${formatQuantity(remaining, unit)} / ${formatQuantity(limit as number, unit)}`;
+  }
+  return amountReadout(args);
 }
 
 /** "$12.5" for USD, "3 msgs"-style otherwise; trailing-zero decimals trimmed. */

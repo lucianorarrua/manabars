@@ -31,7 +31,7 @@ describe("presenter — severity → color at the 70/90 cutoffs (#11)", () => {
   });
 });
 
-describe("presenter — bars fill with usage, orb drains remaining (#11/#12)", () => {
+describe("presenter — one 'remaining' idiom: bars, orb and summary all drain (#11/#12)", () => {
   const view = presentWidget(
     snapshot([
       provider({
@@ -42,9 +42,9 @@ describe("presenter — bars fill with usage, orb drains remaining (#11/#12)", (
     uiConfig(),
   );
 
-  it("bar fills with used %", () => {
-    expect(view.popup.providers[0]!.bars[0]!.fillPct).toBe(42);
-    expect(view.popup.providers[0]!.bars[0]!.readout).toBe("42%");
+  it("bar drains to what is left (100 − used)", () => {
+    expect(view.popup.providers[0]!.bars[0]!.fillPct).toBe(58);
+    expect(view.popup.providers[0]!.bars[0]!.readout).toBe("58%");
   });
 
   it("orb fills + reads remaining (100 − used)", () => {
@@ -52,31 +52,41 @@ describe("presenter — bars fill with usage, orb drains remaining (#11/#12)", (
     expect(view.orb.readout).toBe("58%");
   });
 
-  it("collapsed summary shows the session % used, in its severity color", () => {
-    expect(view.popup.providers[0]!.summaryReadout).toBe("42%");
-    expect(view.popup.providers[0]!.summaryColor).toBe("green");
+  it("collapsed summary + header orb show the same remaining %, in severity color", () => {
+    const p = view.popup.providers[0]!;
+    expect(p.summaryReadout).toBe("58%");
+    expect(p.summaryColor).toBe("green");
+    expect(p.orbFillPct).toBe(58);
+    expect(p.orbColor).toBe("green");
   });
 });
 
-describe("presenter — orb color is the provider's worst status (#12)", () => {
-  it("a hot weekly window colors the orb red even when session is fine", () => {
-    const view = presentWidget(
-      snapshot([
-        provider({
-          provider: "anthropic",
-          items: [
-            percentItem({ id: "anthropic:session", kind: "session", usedPct: 20 }),
-            percentItem({ id: "anthropic:weekly", kind: "weekly", usedPct: 95 }),
-          ],
-        }),
-      ]),
-      uiConfig(),
-    );
-    // Fill still reflects the calm session (80% remaining)…
-    expect(view.orb.fillPct).toBe(80);
-    // …but the color escalates to the worst item.
+describe("presenter — orb tracks one window, level+color together (#12)", () => {
+  const snap = snapshot([
+    provider({
+      provider: "anthropic",
+      items: [
+        percentItem({ id: "anthropic:session", kind: "session", usedPct: 20 }),
+        percentItem({ id: "anthropic:weekly", kind: "weekly", usedPct: 95 }),
+      ],
+    }),
+  ]);
+
+  it("default (session): fill + color both from the calm session — no full-but-red", () => {
+    const view = presentWidget(snap, uiConfig());
+    expect(view.orb.fillPct).toBe(80); // 100 − 20
+    expect(view.orb.color).toBe("green");
+    expect(view.orb.strokeColor).toBe("green");
+  });
+
+  it("orb-window=weekly: fill + color both from the hot weekly", () => {
+    const view = presentWidget(snap, uiConfig({ orbWindow: "weekly" }));
+    expect(view.orb.fillPct).toBe(5); // 100 − 95
     expect(view.orb.color).toBe("red");
-    expect(view.orb.strokeColor).toBe("red");
+    // the header orb of that provider matches
+    expect(view.popup.providers[0]!.orbFillPct).toBe(5);
+    expect(view.popup.providers[0]!.orbColor).toBe("red");
+    expect(view.popup.providers[0]!.summaryReadout).toBe("5%");
   });
 });
 
@@ -123,6 +133,27 @@ describe("presenter — reset text formatting (#11)", () => {
     expect(view.popup.providers[0]!.bars[0]!.resetText).toBe("Reinicia dom 00:00 · 2d 10h");
   });
 
+  it("long window, under an hour left → minutes, not 0h", () => {
+    const view = presentWidget(
+      snapshot([
+        provider({
+          provider: "anthropic",
+          items: [
+            percentItem({
+              id: "w",
+              kind: "weekly",
+              usedPct: 75,
+              resetsAt: "2026-07-09T14:42:00Z",
+              windowSeconds: 7 * 86400,
+            }),
+          ],
+        }),
+      ]),
+      uiConfig(),
+    );
+    expect(view.popup.providers[0]!.bars[0]!.resetText).toBe("Reinicia jue 14:42 · 42m");
+  });
+
   it("no reset instant → null", () => {
     const view = presentWidget(
       snapshot([provider({ provider: "openai", items: [amountItem({ id: "c", limit: 12.5 })] })]),
@@ -153,7 +184,7 @@ describe("presenter — window hint (#11)", () => {
 });
 
 describe("presenter — percent vs amount readout & uncapped (#11)", () => {
-  it("amount with used + limit reads as a quantity pair", () => {
+  it("amount with used + limit reads as the remaining quantity pair", () => {
     const view = presentWidget(
       snapshot([
         provider({
@@ -164,8 +195,8 @@ describe("presenter — percent vs amount readout & uncapped (#11)", () => {
       uiConfig({ principalProvider: "openai" }),
     );
     const bar = view.popup.providers[0]!.bars[0]!;
-    expect(bar.readout).toBe("$12.5 / $20");
-    expect(bar.fillPct).toBe(63); // 12.5 / 20
+    expect(bar.readout).toBe("$7.5 / $20"); // 20 − 12.5 left
+    expect(bar.fillPct).toBe(38); // (20 − 12.5) / 20 remaining
   });
 
   it("balance-only amount reads as a single quantity, no false fill", () => {
@@ -286,7 +317,7 @@ describe("presenter — freshness, staleness & error (#13)", () => {
       uiConfig({ principalProvider: "openai" }),
     );
     expect(view.popup.providers).toHaveLength(2);
-    expect(view.popup.providers[1]!.summaryReadout).toBe("27%");
+    expect(view.popup.providers[1]!.summaryReadout).toBe("73%"); // 100 − 27 remaining
     expect(view.orb.readout).toBe("73%"); // principal openai, 100 − 27
   });
 });

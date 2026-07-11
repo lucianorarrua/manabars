@@ -8,8 +8,9 @@ plus a popup **accordion** of every Claude/Codex quota, rendered over
 
 - **`src/presenter/`** — the pure, platform-agnostic presenter: it maps a core
   `UsageSnapshot` + a `UiConfig` to a fully-resolved `WidgetView` that the GJS
-  layer paints verbatim. **All UI logic lives here** (severity→color, orb drains
-  vs. bars fill, reset/window formatting, freshness, panel modes) so it is
+  layer paints verbatim. **All UI logic lives here** (severity→color, the
+  "remaining" idiom for orb + bars + summary, the orb's tracked window,
+  reset/window formatting, freshness, panel modes) so it is
   testable without a running GNOME Shell. This is the single automated test seam
   (`test/presenter.test.ts`, Vitest).
 - **`src/ext/`** — the GJS layer (runs only inside gnome-shell):
@@ -17,7 +18,7 @@ plus a popup **accordion** of every Claude/Codex quota, rendered over
   - `ports.js` — the six core ports on Gio / libsoup / GLib (fs with atomic
     write-back rename, http, clock, disk cache, GSettings-backed store, logger).
   - `orb.js` / `orb-draw.js` — the Cairo mana orb: an animated liquid sphere
-    (waves, bubbles, breathing glow) reproducing `design/manabars-orb.svg`. The
+    (waves, bubbles, breathing glow) reproducing `assets/orb/manabars-orb.svg`. The
     drawing (`orb-draw.js`) is pure Cairo so it renders headless for visual
     checks; `orb.js` owns the St actor + the Clutter animation timeline. See
     `design/orb-animation.md`.

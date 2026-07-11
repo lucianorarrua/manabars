@@ -85,6 +85,7 @@ export function uiConfig(overrides: Partial<UiConfig> = {}): UiConfig {
   return {
     principalProvider: "anthropic",
     panelMode: "icon-percent",
+    orbWindow: "session",
     now: NOW,
     timeZone: "UTC",
     locale: "es",

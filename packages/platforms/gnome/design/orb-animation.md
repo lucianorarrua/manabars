@@ -1,6 +1,6 @@
 # Orbe de maná — diseño y animación
 
-`manabars-orb.svg` es la **fuente de verdad visual del orbe** del panel (ticket
+`../../../../assets/orb/manabars-orb.svg` es la **fuente de verdad visual del orbe** del panel (ticket
 #12). Es un orbe líquido: una esfera que se **vacía** a medida que consumís maná
 (nivel = quota de sesión restante), con color por severidad. Este documento
 explica su estructura y cómo animarlo, para reproducirlo fielmente en cualquier

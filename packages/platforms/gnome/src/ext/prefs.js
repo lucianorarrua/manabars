@@ -57,6 +57,13 @@ export default class ManabarsPreferences extends ExtensionPreferences {
     );
     group.add(panelMode);
 
+    const orbWindow = new Adw.ComboRow({
+      title: "El orbe sigue",
+      subtitle: "Qué ventana muestra el orbe (nivel y color)",
+    });
+    bindComboEnum(orbWindow, settings, "orb-window", ["session", "weekly"], ["Sesión", "Semanal"]);
+    group.add(orbWindow);
+
     const theme = new Adw.ComboRow({ title: "Tema", subtitle: "Auto sigue el tema del sistema" });
     bindComboEnum(theme, settings, "theme", ["auto", "light", "dark"], ["Automático", "Claro", "Oscuro"]);
     group.add(theme);

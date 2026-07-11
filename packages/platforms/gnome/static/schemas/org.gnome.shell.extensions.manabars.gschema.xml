@@ -10,6 +10,10 @@
     <value nick="light" value="1"/>
     <value nick="dark" value="2"/>
   </enum>
+  <enum id="org.gnome.shell.extensions.manabars.orb-window">
+    <value nick="session" value="0"/>
+    <value nick="weekly" value="1"/>
+  </enum>
 
   <schema id="org.gnome.shell.extensions.manabars"
           path="/org/gnome/shell/extensions/manabars/">
@@ -22,6 +26,11 @@
       <default>'icon-percent'</default>
       <summary>Panel label mode</summary>
       <description>How the top-bar label is laid out.</description>
+    </key>
+    <key name="orb-window" enum="org.gnome.shell.extensions.manabars.orb-window">
+      <default>'session'</default>
+      <summary>Orb window</summary>
+      <description>Which window the orb tracks (level and color): the 5h session or the weekly quota.</description>
     </key>
     <key name="theme" enum="org.gnome.shell.extensions.manabars.theme">
       <default>'auto'</default>

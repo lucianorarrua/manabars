@@ -61,6 +61,9 @@
 .manabars-provider-row:focus {
   background-color: rgba(128, 128, 128, 0.12);
 }
+/* Name and logo both stay neutral (the popup foreground). Identity reads from the
+   logo shape + the name; only the orb carries status color, so nothing competes
+   with it. The logo is a `*-symbolic.svg`, so it follows this foreground too. */
 .manabars-provider-name {
   font-weight: 700;
 }
@@ -83,14 +86,6 @@
   color: #f66151;
   padding: 6px 8px;
 }
-.manabars-provider-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-}
-.manabars-dot-anthropic { background-color: #c96442; }
-.manabars-dot-openai { background-color: #10a37f; }
-
 /* ---- Mana bar ---- */
 .manabars-bar {
   spacing: 3px;

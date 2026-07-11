@@ -1,25 +1,54 @@
 /**
- * Renders a `PopupView` into the indicator's PopupMenu, faithful to
- * design/mockup.html §1b/1c: a header with the "act. hace Xs" freshness, one
- * collapsible accordion row per provider (collapsed = dot + name + plan chip +
- * session %; expanded = every item as a used-fill mana bar with reset & window
- * hints), stale/error states, and the "Actualizar todo" action.
+ * Renders a `PopupView` into the indicator's PopupMenu: a header with the
+ * "act. hace Xs" freshness, one collapsible accordion row per provider
+ * (collapsed header = logo + brand-colored name + plan chip + a mana orb +
+ * remaining %; expanded = every item as a *draining* mana bar with reset &
+ * window hints), stale/error states, and the "Actualizar todo" action.
+ *
+ * Everything reads the same "remaining" idiom (orb, bars and % all show what is
+ * left). The orb only lives in the collapsed header; the expanded body is bars.
  *
  * The renderer keeps the set of expanded providers so a poll-driven rebuild
  * doesn't fold the accordion back up.
  */
 
 import Clutter from "gi://Clutter";
+import Gio from "gi://Gio";
 import St from "gi://St";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
 
+import { ManaOrb } from "./orb.js";
+
+/** Size of the per-provider header orb, in px. */
+const HEADER_ORB_SIZE = 28;
+
 export class PopupRenderer {
-  constructor(menu, { onRefresh, onOpenPrefs }) {
+  constructor(menu, { onRefresh, onOpenPrefs, logosPath }) {
     this._menu = menu;
     this._onRefresh = onRefresh;
     this._onOpenPrefs = onOpenPrefs;
+    this._logosPath = logosPath ?? null;
     this._expanded = new Set();
     this._lastView = null;
+  }
+
+  /**
+   * A tinted provider logo, falling back to the default mark for unknown
+   * providers. The files are named `*-symbolic.svg` so St recolors them to the
+   * popup foreground (like the labels) instead of rendering them raw/black.
+   */
+  _logoIcon(iconId) {
+    let file = this._logosPath ? `${this._logosPath}/${iconId}-symbolic.svg` : null;
+    if (file && !Gio.File.new_for_path(file).query_exists(null)) {
+      file = `${this._logosPath}/default-symbolic.svg`;
+    }
+    const icon = new St.Icon({
+      style_class: "manabars-provider-logo",
+      icon_size: 18,
+      y_align: Clutter.ActorAlign.CENTER,
+    });
+    if (file) icon.gicon = Gio.icon_new_for_string(file);
+    return icon;
   }
 
   /** Full rebuild from a view-model; cheap enough at the 300s+ poll cadence. */
@@ -71,12 +100,7 @@ export class PopupRenderer {
     const button = new St.Button({ x_expand: true, style_class: "manabars-provider-row" });
     const row = new St.BoxLayout({ x_expand: true, style_class: "manabars-bar-head" });
 
-    row.add_child(
-      new St.Widget({
-        style_class: `manabars-provider-dot manabars-dot-${provider.iconId}`,
-        y_align: Clutter.ActorAlign.CENTER,
-      }),
-    );
+    row.add_child(this._logoIcon(provider.iconId));
     row.add_child(
       new St.Label({
         text: provider.name,
@@ -105,6 +129,14 @@ export class PopupRenderer {
 
     const spacer = new St.Widget({ x_expand: true });
     row.add_child(spacer);
+
+    // The header orb mirrors the panel chip for this provider: same remaining
+    // level + severity color as the % beside it. Hidden on error (nothing to fill).
+    if (!provider.errorText) {
+      const orb = new ManaOrb(HEADER_ORB_SIZE);
+      orb.setState(provider.orbFillPct, provider.orbColor);
+      row.add_child(orb);
+    }
 
     row.add_child(
       new St.Label({
@@ -188,7 +220,7 @@ export class PopupRenderer {
   }
 }
 
-/** One mana bar: label + readout, a proportional used-fill track, reset/window. */
+/** One mana bar: label + readout, a proportional remaining-fill track, reset/window. */
 function buildBar(bar) {
   const container = new St.BoxLayout({ vertical: true, x_expand: true, style_class: "manabars-bar" });
 

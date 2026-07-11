@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1">
+  <!-- Fallback logo for providers without a dedicated mark (future providers).
+       Monochrome (currentColor) so the host tints it to the popup foreground. -->
+  <path d="M8 1.6l5.4 3.1v6.2L8 14l-5.4-3.1V4.7z"/>
+  <circle cx="8" cy="8" r="1.7" fill="currentColor" stroke="none"/>
+</svg>

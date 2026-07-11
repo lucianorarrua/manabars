@@ -11,13 +11,17 @@ export type Severity = "green" | "orange" | "red";
 /** Which top-bar label layout the user picked. */
 export type PanelMode = "icon-percent" | "icon-only" | "compact";
 
+/** Which window the orb (panel chip and per-provider header) tracks. */
+export type OrbWindow = "session" | "weekly";
+
 /**
- * The top-bar mana orb. It *drains*: the fill is the principal provider's
- * remaining session quota (100 − usedPct), while its color/stroke reflect that
- * provider's *worst* status so a hot non-session window still alerts.
+ * The top-bar mana orb. It *drains*: level AND color come from the *same* window
+ * the user picked (`orb-window`, default session) — the fill is that window's
+ * remaining quota (100 − usedPct) and the color is that window's status, so the
+ * orb never contradicts itself (no full-but-orange after a session renews).
  */
 export interface OrbView {
-  /** 0–100, remaining session quota; drives the continuous fill. */
+  /** 0–100, remaining quota of the tracked window; drives the continuous fill. */
   fillPct: number;
   color: Severity;
   strokeColor: Severity;
@@ -26,16 +30,16 @@ export interface OrbView {
 }
 
 /**
- * One mana bar in the popup. Bars *fill with usage* (used%), the opposite idiom
- * to the orb — intentional (spec "coherence C").
+ * One mana bar in the popup. Bars *drain*: the fill is what is *left*
+ * (100 − used), matching the orb — one idiom everywhere ("remaining").
  */
 export interface BarView {
   id: string;
   label: string;
-  /** 0–100 used; `null` for uncapped/balance-only items (no false fill). */
+  /** 0–100 remaining; `null` for uncapped/balance-only items (no false fill). */
   fillPct: number | null;
   color: Severity;
-  /** "42%" for percent items, "$12.5" / "3 / 5" for amount items. */
+  /** "58%" for percent items, "$12.5" / "2 / 5" for amount items. */
   readout: string;
   /** "Reinicia en 3h 12m" (short) | "Reinicia dom 00:00 · 4d 9h" (long). */
   resetText: string | null;
@@ -47,9 +51,16 @@ export interface BarView {
 export interface ProviderView {
   id: string;
   name: string;
-  /** Stable id the GJS layer maps to an icon/brand color (e.g. "anthropic"). */
+  /** Stable id the GJS layer maps to a logo + brand color (e.g. "anthropic"). */
   iconId: string;
-  /** Collapsed summary: the session % (used), e.g. "42%". */
+  /**
+   * The header orb, tracking the same window as the panel chip (`orb-window`):
+   * `fillPct` is that window's remaining quota, `color` its status. Mirrors the
+   * `summaryReadout`/`summaryColor` shown next to it.
+   */
+  orbFillPct: number;
+  orbColor: Severity;
+  /** Collapsed summary: the tracked window's remaining %, e.g. "58%". */
   summaryReadout: string;
   summaryColor: Severity;
   plan: string | null;
@@ -87,9 +98,11 @@ export interface WidgetView {
 
 /** Everything the presenter needs beyond the snapshot itself. */
 export interface UiConfig {
-  /** Provider id shown in the orb; falls back to the first provider. */
+  /** Provider id shown in the panel orb; falls back to the first provider. */
   principalProvider: string;
   panelMode: PanelMode;
+  /** Which window the orb tracks (level + color); defaults to session. */
+  orbWindow: OrbWindow;
   /** Injected so the presenter is pure and deterministic. */
   now: Date;
   /** IANA zone for absolute reset times; defaults to "UTC". */

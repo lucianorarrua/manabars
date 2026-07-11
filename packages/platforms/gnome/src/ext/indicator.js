@@ -23,13 +23,14 @@ const ORB_SIZE = 18;
 
 export const ManabarsIndicator = GObject.registerClass(
   class ManabarsIndicator extends PanelMenu.Button {
-    _init(settings, openPreferences) {
+    _init(settings, openPreferences, extensionPath) {
       super._init(0.5, "ManaBars", false);
       this.add_style_class_name("manabars-panel-button");
       this.menu.box.add_style_class_name("manabars-popup");
 
       this._settings = settings;
       this._openPreferences = openPreferences;
+      this._extensionPath = extensionPath;
       this._timeoutId = 0;
       this._polling = false;
       this._lastSnapshot = null;
@@ -48,6 +49,7 @@ export const ManabarsIndicator = GObject.registerClass(
       this._renderer = new PopupRenderer(this.menu, {
         onRefresh: () => this._poll(true),
         onOpenPrefs: () => this._openPreferences?.(),
+        logosPath: extensionPath ? `${extensionPath}/logos` : null,
       });
 
       this._buildCore();
