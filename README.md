@@ -48,15 +48,25 @@ entornos sin reescribir la lógica:
 - **Plataforma:** GNOME 50 primero. Luego Windows 11 y, más adelante, macOS — todas
   consumiendo el **mismo core**.
 
-## Autenticación
+## Proveedores
 
-El core **no** implementa login propio: reutiliza las credenciales que dejan en disco los
-clientes oficiales, y las refresca cuando expiran.
+El core **no** implementa login propio: cada proveedor es un adapter que reutiliza
+credenciales ya presentes en la máquina y consulta el endpoint de uso del vendor
+(endpoints internos no documentados, salvo que se indique — ver
+[ADR 0006](docs/adr/0006-undocumented-first-party-endpoints.md)). Un proveedor roto
+degrada a `error` + último dato cacheado; nunca tumba el widget.
 
-| Proveedor | Fuente de credenciales | Notas |
-|-----------|------------------------|-------|
-| **Claude (Anthropic)** | `~/.claude/.credentials.json` | Credenciales OAuth. El core refresca el access token expirado y reescribe el archivo. Ruta configurable. |
-| **Codex (OpenAI)** | `~/.codex/auth.json` | Credenciales OAuth (mismo token que usa el CLI de Codex contra el backend de ChatGPT). Ruta configurable. |
+| Proveedor | Estado | Credenciales | Cómo funciona |
+|-----------|--------|--------------|---------------|
+| **Claude (Anthropic)** | ✅ | `~/.claude/.credentials.json` (OAuth del CLI) | Consulta el endpoint de usage con el token del CLI. Ventanas sesión (~5h) y semanal, por modelo, en % usado. Refresh + write-back atómico. |
+| **Codex (OpenAI)** | ✅ | `~/.codex/auth.json` (OAuth del CLI) | Consulta el backend de ChatGPT con identidad `codex-cli`. Ventanas primaria/secundaria, code review y créditos. Refresh + write-back atómico. |
+| **Copilot (GitHub)** | 🔜 [#18](https://github.com/lucianorarrua/manabars/issues/18) | Token del sign-in oficial (device flow) | Pool mensual de premium requests / créditos, plan y fecha de reset. |
+| **Gemini (Google)** | 🔜 [#19](https://github.com/lucianorarrua/manabars/issues/19) | Credenciales OAuth del Gemini CLI | Cuotas diarias (por modelo si el endpoint las reporta) y plan. Refresh + write-back atómico. |
+| **OpenRouter** | 🔜 [#20](https://github.com/lucianorarrua/manabars/issues/20) | API key (config) | Balance de créditos en USD, vía API **pública y documentada**. |
+| **z.ai (GLM)** | 🔜 [#21](https://github.com/lucianorarrua/manabars/issues/21) | API key (config) | Ventanas del GLM Coding Plan (p. ej. 5h) con reset y plan. |
+| **Cursor** | 🔜 [#22](https://github.com/lucianorarrua/manabars/issues/22) | Cookie de sesión del navegador (port `cookies`) | Lee el uso del plan y el tier desde cursor.com con la sesión ya iniciada en tu navegador. |
+
+Rutas de credenciales y API keys son configurables.
 
 > Las credenciales **nunca** se copian, loguean ni envían a ningún lado salvo al endpoint de
 > uso del propio proveedor. Sin telemetría.
