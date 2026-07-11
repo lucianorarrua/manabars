@@ -8,7 +8,9 @@ a medida que consumís tu cupo. Inspirado en
 **core multiplataforma** reutilizable y una **UI independiente por sistema operativo / escritorio**.
 
 > Estado: 🚧 En desarrollo. **GNOME 50 (Linux)** funcional (orb + popup + preferencias) con
-> los 7 proveedores. Próximas plataformas: **Windows 11** y **macOS**, sobre el mismo core.
+> los 7 proveedores. **Windows 11** ya arrancó por debajo: el **sidecar** (core + presenter
+> como ejecutable) y la **capa cliente en C#** que lo consume están hechas y testeadas; falta
+> la **UI WPF**. **macOS** aún en diseño. Todo sobre el mismo core.
 
 ---
 
@@ -84,10 +86,14 @@ manabars/
 │   │       ├── oauth/      # lectura + refresh de tokens (anthropic, openai, google, jwt)
 │   │       └── vendors/    # adapter · fetch · parser por proveedor
 │   ├── presenter/          # lógica pura de presentación (compartida) — Vitest
+│   ├── sidecar/            # core + presenter → 1 ejecutable que emite el envelope
+│   │                       # { version, snapshot, view } (para las UIs no-JS) — Vitest
 │   └── platforms/
 │       ├── gnome/          # Extensión GNOME Shell 50 (GJS) — MVP
 │       │   └── design/     # mockup.html — diseño de referencia a respetar
-│       ├── windows/        # App/widget Windows 11
+│       ├── windows/        # App Windows 11 (WPF, en diseño) + capa cliente del sidecar
+│       │   ├── src/        #   ManaBars.Client (C#/net8.0): spawn + parseo + live-time
+│       │   ├── test/       #   xUnit (multiplataforma)
 │       │   └── design/     # mockup.html
 │       └── macos/          # App/widget macOS
 │           └── design/     # mockup.html
@@ -99,8 +105,12 @@ manabars/
 > el navegador.
 
 La clave del diseño: todo lo que es **oauth + vendors (adapter/fetch/parser)** vive en `core`
-y es importable tanto por GJS (GNOME) como por Node/Electron/Tauri (Windows/Mac). Cada
-plataforma sólo aporta la capa de presentación.
+y toda la lógica de **presentación** en `presenter`. GNOME los importa como módulos ESM;
+Windows/macOS los consumen como **sidecar** — un ejecutable que en cada *poll* emite el
+envelope `{ version, snapshot, view }` por stdout y termina, así la UI nativa (C#/Swift) sólo
+lo pinta (ver [ADR 0004](docs/adr/0004-platform-delivery.md) y
+[ADR 0007](docs/adr/0007-shared-presenter-and-sidecar-envelope.md)). Cada plataforma sólo
+aporta la capa de presentación.
 
 ## Build
 
@@ -134,8 +144,18 @@ Reiniciá el shell (cerrá sesión y volvé a entrar en Wayland) para que cargue
 
 ### Windows
 
-Todavía no implementado. La UI está en diseño
-(`packages/platforms/windows/design/mockup.html`) y consumirá el mismo core.
+El seam ya está: el **sidecar** (core + presenter compilado con `bun build --compile`) y la
+**capa cliente en C#** (`ManaBars.Client`, `net8.0`) que lo spawnea, parsea el envelope
+`{ version, snapshot, view }` y formatea los countdowns/freshness en vivo. Falta la **UI WPF**
+(tray orb + flyout + settings), en diseño (`packages/platforms/windows/design/mockup.html`).
+
+```bash
+pnpm --filter @manabars/core build            # el sidecar empaqueta el dist del core
+pnpm --filter @manabars/sidecar build         # → packages/sidecar/dist/manabars-sidecar
+dotnet build packages/platforms/windows/ManaBars.sln   # capa cliente C# (requiere .NET 8 SDK)
+```
+
+La UI WPF es **solo Windows** (no compila/renderiza en Linux); se construye en una PC Windows.
 
 ### macOS
 
@@ -151,6 +171,7 @@ render nativo de cada plataforma se valida a ojo contra su `design/mockup.html`.
 ```bash
 pnpm --filter @manabars/core test         # core: adapters + parsers (Vitest)
 pnpm --filter @manabars/core typecheck
+pnpm --filter @manabars/sidecar test      # sidecar: envelope + parseo de config + ports (Vitest)
 ```
 
 ### GNOME
@@ -227,7 +248,17 @@ Logs: `journalctl --user -f | grep -i manabars`. Para sacar la extensión:
 
 ### Windows
 
-Todavía no implementado (ver [Build → Windows](#windows)).
+La **capa cliente en C#** (`ManaBars.Client`, `net8.0` — no `-windows`) corre en cualquier SO:
+sus tests xUnit inyectan el boundary de proceso (sin spawn real) y parsean **envelopes reales
+capturados del sidecar**, así el parseo y el formateo *live* quedan verificados. Requiere el
+.NET 8 SDK.
+
+```bash
+dotnet test packages/platforms/windows/ManaBars.sln
+```
+
+La **UI WPF** (tray orb + flyout, settings/theme/autostart) es solo Windows y se valida a ojo
+contra `design/mockup.html` en una PC Windows.
 
 ### macOS
 
@@ -244,9 +275,12 @@ Todavía no implementado (ver [Build → macOS](#macos)).
 - [x] `core`: auth + refresh (Claude, Codex)
 - [x] `core`: fetch + parseo de uso normalizado
 - [x] `core`: proveedores wave 2 (Copilot, Gemini, OpenRouter, z.ai, Cursor)
+- [x] `presenter`: lógica de presentación compartida (core + GNOME) extraída
 - [x] UI GNOME 50 sobre el core (MVP)
+- [x] `sidecar`: core + presenter → ejecutable con envelope `{ version, snapshot, view }` (#26)
+- [x] Windows: capa cliente del sidecar en C# — spawn + parseo del envelope + live-time (#27)
 - [ ] Empaquetado de la extensión GNOME (`.shell-extension.zip` para distribución)
-- [ ] UI Windows 11 sobre el mismo core
+- [ ] Windows: UI WPF (tray orb + flyout, settings/theme/autostart) (#28/#29)
 - [ ] UI macOS sobre el mismo core
 
 ## Créditos
