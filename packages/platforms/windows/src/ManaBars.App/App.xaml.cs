@@ -21,31 +21,43 @@ public partial class App : Application
     /// <summary>The tray orb is rendered at this pixel size, then downscaled by the shell.</summary>
     private const int OrbIconPixels = 64;
 
+    private readonly SettingsStore _settingsStore = new();
     private AppConfig _config = new();
     private UsageService _usageService = null!;
     private TaskbarIcon _trayIcon = null!;
     private FlyoutWindow _flyout = null!;
     private FlyoutViewModel _flyoutViewModel = null!;
+    private SettingsWindow? _settingsWindow;
     private DispatcherTimer _heartbeat = null!;
     private DispatcherTimer _liveTimer = null!;
-    private CultureInfo _culture = CultureInfo.GetCultureInfo("es-ES");
+    private readonly CultureInfo _culture = CultureInfo.GetCultureInfo("es-ES");
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        // Dev-only render-and-compare path (AGENTS.md): --render <fixture.json> <outDir>.
+        // Dev-only render-and-compare paths (AGENTS.md).
         if (e.Args is ["--render", var fixture, var outDir])
+        {
+            RunDevRender(outDir, () => Dev.DesignRender.Run(fixture, outDir));
+            return;
+        }
+
+        if (e.Args is ["--render-settings", var settingsOut])
+        {
+            RunDevRender(settingsOut, () => Dev.DesignRender.RunSettings(settingsOut));
+            return;
+        }
+
+        if (e.Args is ["--selftest", var reportPath])
         {
             try
             {
-                Dev.DesignRender.Run(fixture, outDir);
+                Dev.SelfTest.Run(reportPath);
             }
             catch (Exception ex)
             {
-                System.IO.Directory.CreateDirectory(outDir);
-                System.IO.File.WriteAllText(
-                    System.IO.Path.Combine(outDir, "render-error.txt"), ex.ToString());
+                LogCrash(ex);
             }
 
             Shutdown();
@@ -65,8 +77,11 @@ public partial class App : Application
             LogCrash(args.ExceptionObject as Exception);
         };
 
-        // Follow the Windows light/dark theme by default (#29 adds the override).
-        ApplicationThemeManager.ApplySystemTheme();
+        // A tray widget outlives its windows: closing the flyout or settings must
+        // not exit the app — only the "Salir" menu (or autostart replacement) does.
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        _config = _settingsStore.Load();
 
         _usageService = new UsageService(() => _config);
         _usageService.Updated += OnUsageUpdated;
@@ -79,6 +94,16 @@ public partial class App : Application
         _flyout.RefreshRequested += (_, _) => _ = _usageService.RefreshAsync(forceRefresh: true);
         // Refresh on open (respects the sidecar cache interval — cheap when warm).
         _flyout.Opened += (_, _) => _ = _usageService.RefreshAsync();
+        _flyout.ThemeToggleRequested += (_, _) => ToggleTheme();
+
+        // Force the flyout's window handle now (without showing it) so the theme
+        // watcher can hook it immediately, and "auto" reacts to Windows theme
+        // changes from startup rather than only after the first flyout open.
+        new System.Windows.Interop.WindowInteropHelper(_flyout).EnsureHandle();
+
+        // Apply the saved theme; "auto" follows Windows live, watching the flyout's
+        // (always-alive) window so it reacts even while hidden.
+        ThemeService.Apply(_config.Theme, _flyout);
 
         CreateTrayIcon();
 
@@ -113,6 +138,23 @@ public partial class App : Application
         _ = _usageService.RefreshAsync();
     }
 
+    /// <summary>Run a dev render action, log any failure, then shut down.</summary>
+    private void RunDevRender(string outDir, Action render)
+    {
+        try
+        {
+            render();
+        }
+        catch (Exception ex)
+        {
+            System.IO.Directory.CreateDirectory(outDir);
+            System.IO.File.WriteAllText(
+                System.IO.Path.Combine(outDir, "render-error.txt"), ex.ToString());
+        }
+
+        Shutdown();
+    }
+
     private void CreateTrayIcon()
     {
         _trayIcon = new TaskbarIcon
@@ -134,6 +176,10 @@ public partial class App : Application
         var refresh = new System.Windows.Controls.MenuItem { Header = "Actualizar todo" };
         refresh.Click += (_, _) => _ = _usageService.RefreshAsync(forceRefresh: true);
         menu.Items.Add(refresh);
+
+        var settings = new System.Windows.Controls.MenuItem { Header = "Ajustes…" };
+        settings.Click += (_, _) => OpenSettings();
+        menu.Items.Add(settings);
 
         menu.Items.Add(new System.Windows.Controls.Separator());
 
@@ -167,6 +213,62 @@ public partial class App : Application
                 _trayIcon.ToolTipText = "ManaBars — sin datos";
             }
         });
+    }
+
+    /// <summary>Open (or focus) the single settings window and wire its live/commit hooks.</summary>
+    private void OpenSettings()
+    {
+        if (_settingsWindow is not null)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        var viewModel = new SettingsViewModel(_config, AutostartManager.IsEnabled());
+        _settingsWindow = new SettingsWindow(viewModel);
+        _settingsWindow.ThemeChangeRequested += (_, theme) => ThemeService.Apply(theme, _flyout);
+        _settingsWindow.AutostartChangeRequested += (_, enabled) => AutostartManager.SetEnabled(enabled);
+        _settingsWindow.Committed += (_, config) => ApplySettings(config);
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
+    }
+
+    /// <summary>Persist the edited config and apply it live (theme, heartbeat, re-poll).</summary>
+    private void ApplySettings(AppConfig config)
+    {
+        _config = config;
+        try
+        {
+            _settingsStore.Save(config);
+        }
+        catch (Exception ex)
+        {
+            LogCrash(ex); // a failed save shouldn't tear the app down.
+        }
+
+        _heartbeat.Interval = TimeSpan.FromSeconds(config.EffectivePollIntervalSeconds);
+        ThemeService.Apply(config.Theme, _flyout);
+        _ = _usageService.RefreshAsync(forceRefresh: true);
+    }
+
+    /// <summary>
+    /// The flyout's quick theme button: flip to an explicit light/dark (leaving
+    /// "auto" only settable in the settings window) and persist.
+    /// </summary>
+    private void ToggleTheme()
+    {
+        var next = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark ? "light" : "dark";
+        _config = _config with { Theme = next };
+        ThemeService.Apply(next, _flyout);
+        try
+        {
+            _settingsStore.Save(_config);
+        }
+        catch (Exception ex)
+        {
+            LogCrash(ex);
+        }
     }
 
     /// <summary>Redraw the tray orb, disposing the previous icon.</summary>

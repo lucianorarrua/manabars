@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using ManaBars.App.ViewModels;
-using Wpf.Ui.Appearance;
 
 namespace ManaBars.App.Views;
 
@@ -35,6 +34,9 @@ public partial class FlyoutWindow : Window
 
     /// <summary>Raised when the flyout is opened, so the app can refresh on open.</summary>
     public event EventHandler? Opened;
+
+    /// <summary>Raised by the footer theme button; the app flips + persists the theme.</summary>
+    public event EventHandler? ThemeToggleRequested;
 
     /// <summary>Show if hidden, hide if shown — the tray left-click entry point.</summary>
     public void ToggleFromTray()
@@ -97,13 +99,6 @@ public partial class FlyoutWindow : Window
     private void OnRefreshClick(object sender, RoutedEventArgs e) =>
         RefreshRequested?.Invoke(this, EventArgs.Empty);
 
-    private void OnThemeToggleClick(object sender, RoutedEventArgs e)
-    {
-        // #28: a simple light/dark flip. #29 turns this into the persisted
-        // light/dark/auto setting with a system-theme watcher.
-        var next = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark
-            ? ApplicationTheme.Light
-            : ApplicationTheme.Dark;
-        ApplicationThemeManager.Apply(next);
-    }
+    private void OnThemeToggleClick(object sender, RoutedEventArgs e) =>
+        ThemeToggleRequested?.Invoke(this, EventArgs.Empty);
 }

@@ -30,7 +30,24 @@ public sealed record AppConfig
     /// <summary>BCP-47 locale for weekday names — Spanish, matching the mockup.</summary>
     public string Locale { get; init; } = "es-ES";
 
+    /// <summary>UI theme: <c>auto</c> (follow Windows) / <c>light</c> / <c>dark</c>.</summary>
+    public string Theme { get; init; } = "auto";
+
     public const int MinPollIntervalSeconds = 300;
+
+    /// <summary>
+    /// Providers the app knows how to show, with their display name and the friendly
+    /// default credential path. The settings window renders a toggle per entry, and
+    /// the orb/flyout only ever surface these. Order is display order.
+    /// </summary>
+    public static readonly IReadOnlyList<KnownProvider> KnownProviders = new[]
+    {
+        new KnownProvider("anthropic", "Claude", @"%USERPROFILE%\.claude\.credentials.json"),
+        new KnownProvider("openai", "Codex", @"%USERPROFILE%\.codex\auth.json"),
+    };
+
+    /// <summary>Is this provider currently enabled (polled + shown)?</summary>
+    public bool IsProviderEnabled(string id) => Providers.Contains(id);
 
     /// <summary>The floored heartbeat interval actually used to schedule polls.</summary>
     public int EffectivePollIntervalSeconds => Math.Max(MinPollIntervalSeconds, PollIntervalSeconds);
@@ -48,10 +65,31 @@ public sealed record AppConfig
         OrbWindow = OrbWindow,
         PanelMode = PanelMode,
         MinIntervalSeconds = EffectivePollIntervalSeconds,
-        CredentialPaths = CredentialPaths,
+        CredentialPaths = ExpandedCredentialPaths(),
         TimeZone = LocalIanaTimeZone(),
         Locale = Locale,
     };
+
+    /// <summary>
+    /// Credential overrides with Windows environment variables expanded — the
+    /// sidecar (Node/Bun) reads the path literally and won't expand
+    /// <c>%USERPROFILE%</c> itself.
+    /// </summary>
+    private IReadOnlyDictionary<string, string> ExpandedCredentialPaths()
+    {
+        if (CredentialPaths.Count == 0)
+        {
+            return CredentialPaths;
+        }
+
+        var expanded = new Dictionary<string, string>(CredentialPaths.Count, StringComparer.Ordinal);
+        foreach (var (provider, path) in CredentialPaths)
+        {
+            expanded[provider] = Environment.ExpandEnvironmentVariables(path);
+        }
+
+        return expanded;
+    }
 
     /// <summary>
     /// The local zone as an IANA id (the sidecar's presenter expects IANA, but the
@@ -62,3 +100,6 @@ public sealed record AppConfig
     private static string? LocalIanaTimeZone() =>
         TimeZoneInfo.TryConvertWindowsIdToIanaId(TimeZoneInfo.Local.Id, out var iana) ? iana : null;
 }
+
+/// <summary>A provider the app can show: id, display name, default credential path.</summary>
+public sealed record KnownProvider(string Id, string Name, string DefaultCredentialPath);
