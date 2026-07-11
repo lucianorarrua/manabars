@@ -1,5 +1,6 @@
 import { buildAnthropicProvider } from "./anthropic/index.js";
 import { buildCopilotProvider } from "./copilot/index.js";
+import { buildCursorProvider } from "./cursor/index.js";
 import { buildGoogleProvider } from "./google/index.js";
 import { buildOpenAIProvider } from "./openai/index.js";
 import { buildOpenRouterProvider } from "./openrouter/index.js";
@@ -14,6 +15,7 @@ import type { ProviderBuilder } from "./types.js";
 export const PROVIDER_BUILDERS: Record<string, ProviderBuilder> = {
   anthropic: buildAnthropicProvider,
   copilot: buildCopilotProvider,
+  cursor: buildCursorProvider,
   google: buildGoogleProvider,
   openai: buildOpenAIProvider,
   openrouter: buildOpenRouterProvider,

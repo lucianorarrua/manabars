@@ -1,4 +1,4 @@
-import type { Ports } from "../src/ports.js";
+import type { CookieJar, Ports } from "../src/ports.js";
 
 /** A valid (non-expired) Claude credentials file, as written by the Claude CLI. */
 export const ANTHROPIC_CREDENTIALS = JSON.stringify({
@@ -265,6 +265,50 @@ export const COPILOT_USAGE_UNLIMITED = JSON.stringify({
   },
 });
 
+/**
+ * A cursor.com session cookie value, shaped `{userId}::{jwt}`. The client
+ * extracts the leading user id for the `?user=` param on the usage call.
+ */
+export const CURSOR_SESSION_COOKIE = "user_fixture_123::eyJhbGciOiJI.fixture.jwt";
+
+/**
+ * A trimmed but real-shaped `/api/usage` response for a request-based account:
+ * 150 of 500 included requests used (usedPct 30). `startOfMonth` sets the billing
+ * cycle start; the reset is one calendar month later (2026-08-01T00:00:00Z).
+ */
+export const CURSOR_USAGE = JSON.stringify({
+  "gpt-4": { numRequests: 150, maxRequestUsage: 500 },
+  "gpt-3.5-turbo": { numRequests: 40, maxRequestUsage: 0 },
+  startOfMonth: "2026-07-01T00:00:00.000Z",
+});
+
+/** Same shape but the included-requests pool is in the warn band (90%). */
+export const CURSOR_USAGE_HIGH = JSON.stringify({
+  "gpt-4": { numRequests: 450, maxRequestUsage: 500 },
+  startOfMonth: "2026-07-01T00:00:00.000Z",
+});
+
+/**
+ * A usage-based (new) account: no fixed request cap, so the requests item is
+ * skipped; usage-dollars come from the stripe payload instead.
+ */
+export const CURSOR_USAGE_USAGE_BASED = JSON.stringify({
+  "gpt-4": { numRequests: 0, maxRequestUsage: 0 },
+  startOfMonth: "2026-07-01T00:00:00.000Z",
+});
+
+/** A trimmed `/api/auth/stripe` response: a request-based Pro membership. */
+export const CURSOR_STRIPE = JSON.stringify({
+  membershipType: "pro",
+});
+
+/** A usage-based Pro+ membership: $12.50 month-to-date against a $20 budget. */
+export const CURSOR_STRIPE_USAGE_BASED = JSON.stringify({
+  membershipType: "pro_plus",
+  usageBasedCurrentSpend: 12.5,
+  usageBasedLimit: 20,
+});
+
 export const FIXED_NOW = new Date("2026-07-09T14:00:00Z");
 
 /** Record of the HTTP requests the core issued, for assertions. */
@@ -303,6 +347,8 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
         if (request.url.includes("openrouter.ai")) return { status: 200, body: OPENROUTER_KEY_CAPPED };
         if (request.url.includes("z.ai")) return { status: 200, body: ZAI_USAGE };
         if (request.url.includes("copilot_internal")) return { status: 200, body: COPILOT_USAGE };
+        if (request.url.includes("cursor.com/api/auth/stripe")) return { status: 200, body: CURSOR_STRIPE };
+        if (request.url.includes("cursor.com/api/usage")) return { status: 200, body: CURSOR_USAGE };
         throw new Error(`unexpected http get: ${request.url}`);
       },
       post: async (request) => {
@@ -333,4 +379,25 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
   };
 
   return { ports, httpLog };
+}
+
+/** Record of the cookies the core asked for, for assertions. */
+export interface CookieLog {
+  requests: { domain: string; name: string }[];
+}
+
+/**
+ * Build a mock `cookies` port that returns `value` for any lookup (or null when
+ * `value` is null), logging every request. Kept out of the default `makePorts`
+ * set so the "no cookie source" case is the default and cursor tests opt in.
+ */
+export function makeCookies(value: string | null): { cookies: CookieJar; cookieLog: CookieLog } {
+  const cookieLog: CookieLog = { requests: [] };
+  const cookies: CookieJar = {
+    getCookie: async (domain: string, name: string) => {
+      cookieLog.requests.push({ domain, name });
+      return value;
+    },
+  };
+  return { cookies, cookieLog };
 }

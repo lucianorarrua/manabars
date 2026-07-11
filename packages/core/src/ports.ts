@@ -60,7 +60,18 @@ export interface Logger {
   error(message: string, ...args: unknown[]): void;
 }
 
-/** The six ports the core requires. */
+/** Read a named cookie for a domain from the host's browser cookie store. Optional. */
+export interface CookieJar {
+  /** The cookie value, or null when absent/undecryptable. Never throws for a normal miss. */
+  getCookie(domain: string, name: string): Promise<string | null>;
+}
+
+/**
+ * The six ports the core requires, plus optional extras a platform may provide.
+ * `cookies` is optional: platforms that cannot read the browser cookie store may
+ * omit it, and cookie-based providers (e.g. Cursor) then degrade to a per-provider
+ * `error` rather than crashing the snapshot.
+ */
 export interface Ports {
   fs: FileSystem;
   http: HttpClient;
@@ -68,4 +79,6 @@ export interface Ports {
   cache: CacheStore;
   settings: SettingsStore;
   logger: Logger;
+  /** Browser cookie source; absent on platforms that can't read one. */
+  cookies?: CookieJar;
 }

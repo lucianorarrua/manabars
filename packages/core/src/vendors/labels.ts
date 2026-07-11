@@ -2,6 +2,7 @@
 export const PROVIDER_LABELS = {
   anthropic: "Claude",
   copilot: "Copilot",
+  cursor: "Cursor",
   google: "Gemini",
   openai: "Codex",
   openrouter: "OpenRouter",
