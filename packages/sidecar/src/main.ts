@@ -13,7 +13,6 @@
  *  - non-zero only on catastrophic failure (no envelope at all).
  */
 
-import { homedir } from "node:os";
 import { CONTRACT_VERSION, createManabars, type Ports } from "@manabars/core";
 import { presentWidget } from "@manabars/presenter";
 import { parseConfig } from "./config.js";
@@ -29,10 +28,9 @@ export async function main(
   stdout: StdoutSink,
 ): Promise<number> {
   try {
-    // Platform/home only steer the (here-unused) default cache dir; the injected
-    // ports already own their storage. Keeping the call here means one config
-    // parser feeds both the composition root and `main`.
-    const config = parseConfig(argv, env, { platform: process.platform, home: homedir() });
+    // Deterministic: derived from argv/env only. The injected ports own their
+    // storage, so `main` never touches `process`/fs to build config.
+    const config = parseConfig(argv, env);
 
     const core = createManabars({ ports, config: config.core });
     const snapshot = await core.getSnapshot({ refresh: config.refresh });

@@ -9,30 +9,31 @@
  */
 
 import type { ManabarsConfig, Thresholds } from "@manabars/core";
-import type { OrbWindow, PanelMode } from "@manabars/presenter";
+import type { OrbWindow, PanelMode, UiConfig } from "@manabars/presenter";
 
 /** The presenter inputs the sidecar resolves; `now` is stamped by `main`. */
-export interface UiConfigBase {
-  principalProvider: string;
-  panelMode: PanelMode;
-  orbWindow: OrbWindow;
-  timeZone?: string;
-  locale?: string;
-}
+export type UiConfigBase = Omit<UiConfig, "now">;
 
-export interface SidecarConfig {
+/**
+ * The invocation config `main` needs — fully derived from `argv`/`env` alone, so
+ * `main` stays deterministic (no `process`/fs access). The cache directory is
+ * resolved separately ({@link resolveCacheDir}) because it, and only it, needs
+ * platform/home to pick a default.
+ */
+export interface InvocationConfig {
   core: ManabarsConfig;
   /** Providers to force-fresh this run (bypasses the cache interval). */
   refresh: string[];
   ui: UiConfigBase;
-  /** Directory the disk cache + settings store live in (composition-root use). */
-  cacheDir: string;
 }
 
 const PANEL_MODES: readonly PanelMode[] = ["icon-percent", "icon-only", "compact"];
 const ORB_WINDOWS: readonly OrbWindow[] = ["session", "weekly"];
 const DEFAULT_MIN_INTERVAL_SEC = 300;
-const CREDENTIAL_PATH_PREFIX = "credential-path";
+/** The repeatable `--credential-path provider=path` flag. */
+const CREDENTIAL_PATH_FLAG = "credential-path";
+/** Env prefix for per-provider credential paths (`..._ANTHROPIC=/x`). */
+const CREDENTIAL_PATH_ENV_PREFIX = "MANABARS_CREDENTIAL_PATH_";
 
 /** A flag whose value pairs a provider with a path, e.g. `anthropic=/x`. */
 type Pair = { provider: string; value: string };
@@ -141,15 +142,14 @@ export interface ParseContext {
 }
 
 /**
- * Resolve `argv` (without the runtime/script prefix) + `env` into a
- * `SidecarConfig`. Enum flags fall back to their default when malformed rather
- * than aborting the run, so a stray value never blanks the envelope.
+ * Resolve `argv` (without the runtime/script prefix) + `env` into the invocation
+ * config `main` runs on. Enum flags fall back to their default when malformed
+ * rather than aborting the run, so a stray value never blanks the envelope.
  */
 export function parseConfig(
   argv: readonly string[],
   env: NodeJS.ProcessEnv,
-  ctx: ParseContext,
-): SidecarConfig {
+): InvocationConfig {
   const flags = parseFlags(argv);
   const first = (name: string): string | undefined => flags.get(name)?.at(-1);
 
@@ -172,9 +172,9 @@ export function parseConfig(
   // (`--credential-path provider=path`), flags overriding env per provider.
   const credentialPaths: Record<string, string> = envMapWithPrefix(
     env,
-    "MANABARS_CREDENTIAL_PATH_",
+    CREDENTIAL_PATH_ENV_PREFIX,
   );
-  for (const { provider, value } of parsePairs(flags.get(CREDENTIAL_PATH_PREFIX))) {
+  for (const { provider, value } of parsePairs(flags.get(CREDENTIAL_PATH_FLAG))) {
     credentialPaths[provider] = value;
   }
 
@@ -210,17 +210,31 @@ export function parseConfig(
     ? (orbWindowRaw as OrbWindow)
     : "session";
 
+  const timeZone = str("time-zone", "MANABARS_TIME_ZONE");
+  const locale = str("locale", "MANABARS_LOCALE");
   const ui: UiConfigBase = {
     // Presenter falls back to the first provider when this is empty/unknown.
     principalProvider: str("principal-provider", "MANABARS_PRINCIPAL_PROVIDER") ?? providers[0] ?? "",
     panelMode,
     orbWindow,
-    ...(str("time-zone", "MANABARS_TIME_ZONE") ? { timeZone: str("time-zone", "MANABARS_TIME_ZONE") } : {}),
-    ...(str("locale", "MANABARS_LOCALE") ? { locale: str("locale", "MANABARS_LOCALE") } : {}),
+    ...(timeZone ? { timeZone } : {}),
+    ...(locale ? { locale } : {}),
   };
 
-  const cacheDir =
-    str("cache-dir", "MANABARS_CACHE_DIR") ?? defaultCacheDir(env, ctx.platform, ctx.home);
+  return { core, refresh, ui };
+}
 
-  return { core, refresh, ui, cacheDir };
+/**
+ * Resolve the disk cache/settings directory: `--cache-dir` flag, then
+ * `MANABARS_CACHE_DIR`, then an OS-appropriate default. Kept apart from
+ * {@link parseConfig} because it is the one setting that needs platform/home,
+ * and only the composition root (which builds the ports) consumes it.
+ */
+export function resolveCacheDir(
+  argv: readonly string[],
+  env: NodeJS.ProcessEnv,
+  ctx: ParseContext,
+): string {
+  const flag = parseFlags(argv).get("cache-dir")?.at(-1);
+  return flag ?? env.MANABARS_CACHE_DIR ?? defaultCacheDir(env, ctx.platform, ctx.home);
 }

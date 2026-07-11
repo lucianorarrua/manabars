@@ -6,15 +6,15 @@
  */
 
 import { homedir } from "node:os";
-import { parseConfig } from "./config.js";
+import { resolveCacheDir } from "./config.js";
 import { main } from "./main.js";
 import { createRuntimePorts } from "./ports.js";
 
 const argv = process.argv.slice(2);
 const env = process.env;
 
-const config = parseConfig(argv, env, { platform: process.platform, home: homedir() });
-const ports = createRuntimePorts({ cacheDir: config.cacheDir });
+const cacheDir = resolveCacheDir(argv, env, { platform: process.platform, home: homedir() });
+const ports = createRuntimePorts({ cacheDir });
 
 // Set exitCode (don't `process.exit`) so the single stdout write flushes fully
 // on a pipe before the process ends.

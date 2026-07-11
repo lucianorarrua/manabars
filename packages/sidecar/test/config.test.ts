@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseConfig } from "../src/config.js";
+import { parseConfig, resolveCacheDir } from "../src/config.js";
 
 const CTX = { platform: "linux" as NodeJS.Platform, home: "/home/u" };
-const parse = (argv: string[], env: NodeJS.ProcessEnv = {}, ctx = CTX) =>
-  parseConfig(argv, env, ctx);
+const parse = (argv: string[], env: NodeJS.ProcessEnv = {}) => parseConfig(argv, env);
 
 describe("parseConfig — providers & refresh", () => {
   it("reads a comma list from a flag", () => {
@@ -142,30 +141,36 @@ describe("parseConfig — ui", () => {
   });
 });
 
-describe("parseConfig — cache dir", () => {
+describe("resolveCacheDir", () => {
   it("uses an explicit --cache-dir", () => {
-    expect(parse(["--cache-dir", "/var/cache/mb"]).cacheDir).toBe("/var/cache/mb");
+    expect(resolveCacheDir(["--cache-dir", "/var/cache/mb"], {}, CTX)).toBe("/var/cache/mb");
   });
 
   it("uses MANABARS_CACHE_DIR from env", () => {
-    expect(parse([], { MANABARS_CACHE_DIR: "/env/cache" }).cacheDir).toBe("/env/cache");
+    expect(resolveCacheDir([], { MANABARS_CACHE_DIR: "/env/cache" }, CTX)).toBe("/env/cache");
+  });
+
+  it("prefers the flag over env", () => {
+    expect(resolveCacheDir(["--cache-dir", "/flag"], { MANABARS_CACHE_DIR: "/env" }, CTX)).toBe(
+      "/flag",
+    );
   });
 
   it("derives an XDG default on linux", () => {
-    expect(parse([]).cacheDir).toBe("/home/u/.cache/manabars");
-    expect(parse([], { XDG_CACHE_HOME: "/xdg" }).cacheDir).toBe("/xdg/manabars");
+    expect(resolveCacheDir([], {}, CTX)).toBe("/home/u/.cache/manabars");
+    expect(resolveCacheDir([], { XDG_CACHE_HOME: "/xdg" }, CTX)).toBe("/xdg/manabars");
   });
 
   it("derives a LOCALAPPDATA default on win32", () => {
     const ctx = { platform: "win32" as NodeJS.Platform, home: "C:\\Users\\u" };
-    expect(parse([], { LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local" }, ctx).cacheDir).toBe(
+    expect(resolveCacheDir([], { LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local" }, ctx)).toBe(
       "C:\\Users\\u\\AppData\\Local\\manabars\\cache",
     );
   });
 
   it("derives a Caches default on darwin", () => {
     const ctx = { platform: "darwin" as NodeJS.Platform, home: "/Users/u" };
-    expect(parse([], {}, ctx).cacheDir).toBe("/Users/u/Library/Caches/manabars");
+    expect(resolveCacheDir([], {}, ctx)).toBe("/Users/u/Library/Caches/manabars");
   });
 });
 

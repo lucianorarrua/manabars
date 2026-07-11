@@ -10,8 +10,11 @@ respawns it. Built for spec [#15](https://github.com/lucianorarrua/manabars/issu
 
 ## Shape
 
-- **`src/config.ts`** — pure parser: `(argv, env)` → the core's `ManabarsConfig`
-  + the presenter UI config + cache dir. CLI flags win over environment.
+- **`src/config.ts`** — pure parsers. `parseConfig(argv, env)` → the core's
+  `ManabarsConfig` + the presenter UI config + refresh list (all `main` needs,
+  fully deterministic). `resolveCacheDir(argv, env, ctx)` resolves the disk dir
+  separately — it's the one setting needing platform/home, used only by the
+  composition root. CLI flags win over environment.
 - **`src/ports.ts`** — the six core ports (`fs`/`http`/`clock`/`cache`/`settings`/
   `logger`) on the Node-compatible runtime (`node:fs`, global `fetch`, disk cache).
   Written to the `node:*`/`fetch` surface so the identical code runs under Node
