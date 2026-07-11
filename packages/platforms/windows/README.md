@@ -24,10 +24,13 @@ core ports.
   - `LiveTime` — reset countdowns and freshness re-formatted **live** from the
     snapshot timestamps, reproducing the presenter's `format.ts` exactly (the
     resident UI can't use the sidecar's snapshot-time strings, which go stale).
-- **`src/ManaBars.App`** (ticket #28/#29, not yet built) — the WPF + WPF-UI +
-  H.NotifyIcon app that references `ManaBars.Client` and adds the tray orb,
-  flyout, settings, theming and autostart. WPF is Windows-only, so that project
-  targets `net8.0-windows` and builds/renders on Windows.
+- **`src/ManaBars.App`** (ticket #28/#29) — the WPF + WPF-UI + H.NotifyIcon app
+  that references `ManaBars.Client` and adds the tray orb, flyout, settings,
+  theming and autostart. WPF is Windows-only, so that project targets
+  `net8.0-windows` and builds/renders on Windows. It renders `view` verbatim, draws
+  the mana orb (tray icon + header orbs) from `OrbRenderer`, and keeps
+  countdowns/freshness live via `LiveTime`. It bundles the sidecar executable next
+  to itself on build (when `packages/sidecar/dist` has been built).
 
 ## Build & test
 
@@ -41,6 +44,22 @@ The tests inject a fake `ISidecarRunner` and parse **authentic** envelopes captu
 from the real sidecar binary (`test/ManaBars.Client.Tests/Fixtures/*.json`), so the
 C# parsing and live-time formatting are verified against actual sidecar output with
 no process spawn.
+
+### Running the app (Windows)
+
+The WPF app needs the bundled sidecar; build it first (see
+[`../../sidecar`](../../sidecar)), then run the app — it drops to the tray:
+
+```powershell
+dotnet run --project src/ManaBars.App/ManaBars.App.csproj
+```
+
+For the AGENTS.md render-and-compare workflow, a dev-only flag renders the real
+flyout (both themes) from a canned envelope to PNGs, without the tray:
+
+```powershell
+dotnet run --project src/ManaBars.App/ManaBars.App.csproj -- --render src/ManaBars.App/dev/mockup-fixture.json <outDir>
+```
 
 ## UI fidelity
 

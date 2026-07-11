@@ -11,6 +11,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test", "test", "{C318C2DC-9
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManaBars.Client.Tests", "test\ManaBars.Client.Tests\ManaBars.Client.Tests.csproj", "{A6D1D8B5-9018-4605-9C76-A192CC5983C4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManaBars.App", "src\ManaBars.App\ManaBars.App.csproj", "{84728E47-2420-4107-8A88-F26D68D82098}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -28,9 +30,14 @@ Global
 		{A6D1D8B5-9018-4605-9C76-A192CC5983C4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A6D1D8B5-9018-4605-9C76-A192CC5983C4}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A6D1D8B5-9018-4605-9C76-A192CC5983C4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{84728E47-2420-4107-8A88-F26D68D82098}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{84728E47-2420-4107-8A88-F26D68D82098}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{84728E47-2420-4107-8A88-F26D68D82098}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{84728E47-2420-4107-8A88-F26D68D82098}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{408244C5-463B-4EEA-89E6-9AED19B7D1C5} = {6EC27A43-48E6-4237-BD1B-AA449494BF4A}
 		{A6D1D8B5-9018-4605-9C76-A192CC5983C4} = {C318C2DC-9CD3-46C3-9E7A-587B443A1E9A}
+		{84728E47-2420-4107-8A88-F26D68D82098} = {6EC27A43-48E6-4237-BD1B-AA449494BF4A}
 	EndGlobalSection
 EndGlobal

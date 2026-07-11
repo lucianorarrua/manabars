@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-07-11T20:03:07.673Z",
+    "providers": [
+      {
+        "provider": "anthropic", "label": "Claude", "plan": "Team 5x",
+        "status": "warn", "stale": true, "fetchedAt": "2026-07-11T12:03:06.000Z",
+        "items": [
+          { "id": "anthropic:session", "kind": "session", "label": "Session", "display": "percent", "usedPct": 45, "resetsAt": "2026-07-11T22:26:00.000Z", "windowSeconds": 18000, "status": "warn" },
+          { "id": "anthropic:weekly", "kind": "weekly", "label": "Weekly", "display": "percent", "usedPct": 88, "resetsAt": "2026-07-14T00:00:00.000Z", "windowSeconds": 604800, "status": "warn" }
+        ]
+      },
+      {
+        "provider": "openai", "label": "Codex", "plan": null,
+        "status": "error", "stale": false, "fetchedAt": "2026-07-11T20:03:05.000Z",
+        "error": "no credentials", "items": []
+      }
+    ]
+  },
+  "view": {
+    "orb": { "fillPct": 55, "color": "orange", "strokeColor": "orange", "readout": "55%" },
+    "panelText": "55%",
+    "popup": {
+      "title": "MANABARS",
+      "freshnessText": "act. hace 8h",
+      "refreshLabel": "Actualizar todo",
+      "prefsLabel": "Preferencias",
+      "providers": [
+        {
+          "id": "anthropic", "name": "Claude", "iconId": "anthropic",
+          "orbFillPct": 55, "orbColor": "orange",
+          "summaryReadout": "55%", "summaryColor": "orange",
+          "plan": "Team 5x", "stale": true, "staleText": "cache", "errorText": null,
+          "bars": [
+            { "id": "anthropic:session", "label": "Session", "fillPct": 55, "color": "orange", "readout": "55%", "resetText": "Reinicia en 2h 23m", "windowHint": "ventana 5h" },
+            { "id": "anthropic:weekly", "label": "Weekly", "fillPct": 12, "color": "red", "readout": "12%", "resetText": "Reinicia mar 00:00 · 2d 3h", "windowHint": "ventana 7d" }
+          ]
+        },
+        {
+          "id": "openai", "name": "Codex", "iconId": "openai",
+          "orbFillPct": 0, "orbColor": "red",
+          "summaryReadout": "—", "summaryColor": "red",
+          "plan": null, "stale": false, "staleText": null, "errorText": "Sin credenciales",
+          "bars": []
+        }
+      ]
+    }
+  }
+}

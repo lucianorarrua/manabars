@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The visible Windows 11 app (#28/#29): tray mana orb + Fluent flyout + settings,
+    rendering the sidecar's `view`. WPF is Windows-only, so this targets
+    net8.0-windows (the cross-platform sidecar-facing layer lives in
+    ManaBars.Client, referenced below). The bundled sidecar executable is copied
+    next to the app on build when present (built separately by the sidecar package).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>ManaBars.App</RootNamespace>
+    <AssemblyName>ManaBars.App</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ManaBars.Client\ManaBars.Client.csproj" />
+  </ItemGroup>
+
+  <!-- Provider logos shipped in the bundle (recolored to the popup foreground). -->
+  <ItemGroup>
+    <Content Include="..\..\..\..\..\assets\logos\*-symbolic.svg"
+             Link="logos\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    Bundle the sidecar executable when it has been built (packages/sidecar/dist).
+    It is a git-ignored build artifact, so this is a soft dependency: the app still
+    builds without it and reports a spawn error at runtime until it is present.
+  -->
+  <ItemGroup>
+    <Content Include="..\..\..\..\sidecar\dist\manabars-sidecar.exe"
+             Condition="Exists('..\..\..\..\sidecar\dist\manabars-sidecar.exe')"
+             Link="sidecar\manabars-sidecar.exe"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

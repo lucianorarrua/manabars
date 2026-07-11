@@ -1,0 +1,149 @@
+using System.Globalization;
+using ManaBars.Client;
+
+namespace ManaBars.App.ViewModels;
+
+/// <summary>
+/// The flyout body: the "MANABARS" header with live freshness, the provider
+/// accordion, and the error banner when a whole sidecar run yields no envelope. It
+/// is long-lived — <see cref="Update"/> rebuilds the rows from a fresh outcome
+/// (preserving which providers are expanded), and <see cref="Tick"/> re-derives the
+/// live time text between polls.
+/// </summary>
+public sealed class FlyoutViewModel : ObservableObject
+{
+    private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
+    private readonly TimeZoneInfo _timeZone;
+    private readonly CultureInfo _culture;
+
+    private UsageSnapshot? _snapshot;
+    private string _title = "MANABARS";
+    private string _freshnessText = "act. —";
+    private string _refreshLabel = "Actualizar todo";
+    private string? _errorMessage;
+    private List<ProviderRowViewModel> _providers = new();
+
+    public FlyoutViewModel(TimeZoneInfo timeZone, CultureInfo culture)
+    {
+        _timeZone = timeZone;
+        _culture = culture;
+    }
+
+    public string Title
+    {
+        get => _title;
+        private set => SetProperty(ref _title, value);
+    }
+
+    public string FreshnessText
+    {
+        get => _freshnessText;
+        private set => SetProperty(ref _freshnessText, value);
+    }
+
+    public string RefreshLabel
+    {
+        get => _refreshLabel;
+        private set => SetProperty(ref _refreshLabel, value);
+    }
+
+    public List<ProviderRowViewModel> Providers
+    {
+        get => _providers;
+        private set => SetProperty(ref _providers, value);
+    }
+
+    /// <summary>Whole-run failure text (missing/unsupported sidecar); <c>null</c> when healthy.</summary>
+    public string? ErrorMessage
+    {
+        get => _errorMessage;
+        private set
+        {
+            if (SetProperty(ref _errorMessage, value))
+            {
+                OnPropertyChanged(nameof(HasError));
+            }
+        }
+    }
+
+    public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
+
+    /// <summary>Rebuild the flyout from a completed sidecar run.</summary>
+    public void Update(SidecarOutcome outcome)
+    {
+        RememberExpansion();
+
+        if (!outcome.IsSuccess || outcome.Envelope?.View is null || outcome.Envelope.Snapshot is null)
+        {
+            _snapshot = null;
+            Providers = new List<ProviderRowViewModel>();
+            ErrorMessage = DescribeError(outcome.Error);
+            return;
+        }
+
+        ErrorMessage = null;
+        var view = outcome.Envelope.View;
+        var snapshot = outcome.Envelope.Snapshot;
+        _snapshot = snapshot;
+
+        Title = string.IsNullOrEmpty(view.Popup.Title) ? "MANABARS" : view.Popup.Title;
+        if (!string.IsNullOrEmpty(view.Popup.RefreshLabel))
+        {
+            RefreshLabel = view.Popup.RefreshLabel;
+        }
+
+        var usageById = snapshot.Providers.ToDictionary(p => p.Provider, StringComparer.Ordinal);
+        Providers = view.Popup.Providers
+            .Select(p => new ProviderRowViewModel(p, usageById.GetValueOrDefault(p.Id), _expanded.Contains(p.Id)))
+            .ToList();
+
+        Tick(DateTimeOffset.Now);
+    }
+
+    /// <summary>Re-derive the freshness + per-bar reset text for the current instant.</summary>
+    public void Tick(DateTimeOffset now)
+    {
+        if (_snapshot is not null)
+        {
+            FreshnessText = LiveTime.FormatFreshness(_snapshot, now);
+        }
+
+        foreach (var provider in Providers)
+        {
+            provider.Tick(now, _timeZone, _culture);
+        }
+    }
+
+    private void RememberExpansion()
+    {
+        foreach (var provider in Providers)
+        {
+            if (provider.IsExpanded)
+            {
+                _expanded.Add(provider.Id);
+            }
+            else
+            {
+                _expanded.Remove(provider.Id);
+            }
+        }
+    }
+
+    private static string DescribeError(SidecarError? error)
+    {
+        if (error is null)
+        {
+            return "No se pudo obtener el uso.";
+        }
+
+        return error.Kind switch
+        {
+            SidecarFailureKind.SpawnFailed => "No se encontró el sidecar. Reinstalá la app.",
+            SidecarFailureKind.NonZeroExit => "El sidecar falló al obtener el uso.",
+            SidecarFailureKind.EmptyOutput => "El sidecar no devolvió datos.",
+            SidecarFailureKind.MalformedJson => "Respuesta del sidecar ilegible.",
+            SidecarFailureKind.VersionMismatch => "Versión del sidecar incompatible. Actualizá la app.",
+            _ => "No se pudo obtener el uso.",
+        };
+    }
+}
