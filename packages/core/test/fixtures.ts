@@ -140,6 +140,42 @@ export const OPENROUTER_KEY_UNCAPPED = JSON.stringify({
   },
 });
 
+/**
+ * A trimmed but real-shaped `/api/monitor/usage/quota/limit` response for the
+ * GLM Coding Plan: the 5-hour rolling token window (unit=3), the weekly token
+ * window (unit=6), and the monthly MCP/tool call quota (TIME_LIMIT, which the
+ * parser ignores). `level` is the plan tier. `nextResetTime` is ms since epoch.
+ */
+export const ZAI_USAGE = JSON.stringify({
+  code: 200,
+  msg: "Success",
+  data: {
+    limits: [
+      { type: "TIME_LIMIT", unit: 5, number: 1, usage: 100, currentValue: 28, percentage: 28, nextResetTime: 1772615765983 },
+      // 5-hour window resets 2026-07-09T18:00:00Z (1783620000000 ms).
+      { type: "TOKENS_LIMIT", unit: 3, number: 5, percentage: 44, nextResetTime: 1783620000000 },
+      // Weekly window resets 2026-07-14T00:00:00Z (1783987200000 ms).
+      { type: "TOKENS_LIMIT", unit: 6, usage: 500000, currentValue: 120000, percentage: 24, nextResetTime: 1783987200000 },
+    ],
+    level: "pro",
+  },
+  success: true,
+});
+
+/** Same shape but the 5-hour window is exhausted and the weekly is in the warn band. */
+export const ZAI_USAGE_HIGH = JSON.stringify({
+  code: 200,
+  msg: "Success",
+  data: {
+    limits: [
+      { type: "TOKENS_LIMIT", unit: 3, number: 5, percentage: 100, nextResetTime: 1783620000000 },
+      { type: "TOKENS_LIMIT", unit: 6, usage: 500000, currentValue: 425000, percentage: 85, nextResetTime: 1783987200000 },
+    ],
+    level: "max",
+  },
+  success: true,
+});
+
 export const FIXED_NOW = new Date("2026-07-09T14:00:00Z");
 
 /** Record of the HTTP requests the core issued, for assertions. */
@@ -174,6 +210,7 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
         if (request.url.includes("anthropic.com")) return { status: 200, body: ANTHROPIC_USAGE };
         if (request.url.includes("chatgpt.com")) return { status: 200, body: OPENAI_USAGE };
         if (request.url.includes("openrouter.ai")) return { status: 200, body: OPENROUTER_KEY_CAPPED };
+        if (request.url.includes("z.ai")) return { status: 200, body: ZAI_USAGE };
         throw new Error(`unexpected http get: ${request.url}`);
       },
       post: async (request) => {

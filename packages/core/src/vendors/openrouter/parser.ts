@@ -1,6 +1,6 @@
 import type { UsageItem } from "../../contract.js";
 import type { Thresholds } from "../../config.js";
-import { statusForPct } from "../../status.js";
+import { clampPct, statusForPct } from "../../status.js";
 import type { OpenRouterKeyResponse } from "./client.js";
 
 /**
@@ -42,11 +42,4 @@ export function parseOpenRouterCredits(
       status: usedPct === null ? "ok" : statusForPct(usedPct, thresholds),
     },
   ];
-}
-
-/** Keep a percentage within the 0–100 the bar fill expects. */
-function clampPct(pct: number): number {
-  if (pct < 0) return 0;
-  if (pct > 100) return 100;
-  return pct;
 }
