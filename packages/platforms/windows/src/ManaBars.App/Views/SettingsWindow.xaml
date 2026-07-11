@@ -49,7 +49,7 @@
                     ItemsSource="{Binding ProviderOptions}"
                     DisplayMemberPath="Display"
                     SelectedValuePath="Value"
-                    SelectedValue="{Binding PrincipalProvider}" />
+                    SelectedValue="{Binding PrincipalProvider, Mode=TwoWay}" />
         </ui:CardControl>
 
         <ui:CardControl Icon="{ui:SymbolIcon Tag24}" Margin="0,0,0,8">
@@ -65,7 +65,7 @@
                     ItemsSource="{Binding PanelModeOptions}"
                     DisplayMemberPath="Display"
                     SelectedValuePath="Value"
-                    SelectedValue="{Binding PanelMode}" />
+                    SelectedValue="{Binding PanelMode, Mode=TwoWay}" />
         </ui:CardControl>
 
         <ui:CardControl Icon="{ui:SymbolIcon Circle24}" Margin="0,0,0,8">
@@ -81,7 +81,7 @@
                     ItemsSource="{Binding OrbWindowOptions}"
                     DisplayMemberPath="Display"
                     SelectedValuePath="Value"
-                    SelectedValue="{Binding OrbWindow}" />
+                    SelectedValue="{Binding OrbWindow, Mode=TwoWay}" />
         </ui:CardControl>
 
         <ui:CardControl Icon="{ui:SymbolIcon Clock24}" Margin="0,0,0,8">
@@ -115,7 +115,7 @@
                     ItemsSource="{Binding ThemeOptions}"
                     DisplayMemberPath="Display"
                     SelectedValuePath="Value"
-                    SelectedValue="{Binding Theme}" />
+                    SelectedValue="{Binding Theme, Mode=TwoWay}" />
         </ui:CardControl>
 
         <ui:CardControl Icon="{ui:SymbolIcon Rocket24}" Margin="0,0,0,8">

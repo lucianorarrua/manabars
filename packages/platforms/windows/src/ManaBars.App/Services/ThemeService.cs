@@ -17,17 +17,33 @@ public static class ThemeService
         switch (theme)
         {
             case "light":
-                SystemThemeWatcher.UnWatch(watchTarget);
+                Unwatch(watchTarget);
                 ApplicationThemeManager.Apply(ApplicationTheme.Light);
                 break;
             case "dark":
-                SystemThemeWatcher.UnWatch(watchTarget);
+                Unwatch(watchTarget);
                 ApplicationThemeManager.Apply(ApplicationTheme.Dark);
                 break;
             default:
+                // Unwatch first so repeated auto-applies (each settings commit /
+                // theme toggle) don't stack duplicate hooks on the same window.
+                Unwatch(watchTarget);
                 ApplicationThemeManager.ApplySystemTheme();
                 SystemThemeWatcher.Watch(watchTarget);
                 break;
+        }
+    }
+
+    /// <summary>
+    /// Best-effort unhook. <see cref="SystemThemeWatcher.UnWatch"/> throws if the
+    /// window was never loaded (nothing is actively watched then), so guard on
+    /// <see cref="FrameworkElement.IsLoaded"/> — the flyout may never have been shown.
+    /// </summary>
+    private static void Unwatch(Window watchTarget)
+    {
+        if (watchTarget.IsLoaded)
+        {
+            SystemThemeWatcher.UnWatch(watchTarget);
         }
     }
 }
