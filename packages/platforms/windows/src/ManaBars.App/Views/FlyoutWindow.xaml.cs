@@ -22,6 +22,12 @@ public partial class FlyoutWindow : Window
     public FlyoutWindow()
     {
         InitializeComponent();
+
+        // Start far off-screen so the first show doesn't flash at (0,0) before it
+        // is measured and anchored to the tray corner.
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = -10000;
+        Top = -10000;
     }
 
     /// <summary>Raised by the footer "Actualizar todo" button (forces a full refresh).</summary>

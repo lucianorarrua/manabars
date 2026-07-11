@@ -43,6 +43,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
+                System.IO.Directory.CreateDirectory(outDir);
                 System.IO.File.WriteAllText(
                     System.IO.Path.Combine(outDir, "render-error.txt"), ex.ToString());
             }
@@ -51,9 +52,13 @@ public partial class App : Application
             return;
         }
 
+        // A resident tray widget should survive a transient UI-thread exception
+        // (a bad poll, a rendering hiccup) rather than vanish; log it and keep
+        // running. Non-UI-thread faults are still fatal but at least get logged.
         DispatcherUnhandledException += (_, args) =>
         {
             LogCrash(args.Exception);
+            args.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         {
