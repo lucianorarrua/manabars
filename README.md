@@ -62,7 +62,7 @@ degrada a `error` + último dato cacheado; nunca tumba el widget.
 | **Codex (OpenAI)** | ✅ | `~/.codex/auth.json` (OAuth del CLI) | Consulta el backend de ChatGPT con identidad `codex-cli`. Ventanas primaria/secundaria, code review y créditos. Refresh + write-back atómico. |
 | **Copilot (GitHub)** | 🔜 [#18](https://github.com/lucianorarrua/manabars/issues/18) | Token del sign-in oficial (device flow) | Pool mensual de premium requests / créditos, plan y fecha de reset. |
 | **Gemini (Google)** | 🔜 [#19](https://github.com/lucianorarrua/manabars/issues/19) | Credenciales OAuth del Gemini CLI | Cuotas diarias (por modelo si el endpoint las reporta) y plan. Refresh + write-back atómico. |
-| **OpenRouter** | 🔜 [#20](https://github.com/lucianorarrua/manabars/issues/20) | API key (config) | Balance de créditos en USD, vía API **pública y documentada**. |
+| **OpenRouter** | ✅ | API key (config) | Balance de créditos en USD (usado / límite), vía API **pública y documentada** (`/api/v1/auth/key`). Sin límite de gasto → uncapped, sin porcentaje falso. Sin concepto de plan. |
 | **z.ai (GLM)** | 🔜 [#21](https://github.com/lucianorarrua/manabars/issues/21) | API key (config) | Ventanas del GLM Coding Plan (p. ej. 5h) con reset y plan. |
 | **Cursor** | 🔜 [#22](https://github.com/lucianorarrua/manabars/issues/22) | Cookie de sesión del navegador (port `cookies`) | Lee el uso del plan y el tier desde cursor.com con la sesión ya iniciada en tu navegador. |
 

@@ -115,6 +115,31 @@ export const OPENAI_USAGE_UNLIMITED = JSON.stringify({
   credits: { balance: 0, has_credits: false, unlimited: true },
 });
 
+/**
+ * A trimmed but real-shaped `/api/v1/auth/key` response for a capped key:
+ * 25 USD used against a 100 USD spending limit → usedPct 25.
+ */
+export const OPENROUTER_KEY_CAPPED = JSON.stringify({
+  data: {
+    label: "sk-or-fixture",
+    usage: 25,
+    limit: 100,
+    limit_remaining: 75,
+    is_free_tier: false,
+  },
+});
+
+/** Same shape for a key with no spending limit (uncapped). */
+export const OPENROUTER_KEY_UNCAPPED = JSON.stringify({
+  data: {
+    label: "sk-or-fixture",
+    usage: 42.5,
+    limit: null,
+    limit_remaining: null,
+    is_free_tier: false,
+  },
+});
+
 export const FIXED_NOW = new Date("2026-07-09T14:00:00Z");
 
 /** Record of the HTTP requests the core issued, for assertions. */
@@ -148,6 +173,7 @@ export function makePorts(overrides: Partial<Ports> = {}): { ports: Ports; httpL
         httpLog.requests.push({ url: request.url, headers: request.headers });
         if (request.url.includes("anthropic.com")) return { status: 200, body: ANTHROPIC_USAGE };
         if (request.url.includes("chatgpt.com")) return { status: 200, body: OPENAI_USAGE };
+        if (request.url.includes("openrouter.ai")) return { status: 200, body: OPENROUTER_KEY_CAPPED };
         throw new Error(`unexpected http get: ${request.url}`);
       },
       post: async (request) => {
