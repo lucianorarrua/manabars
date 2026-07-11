@@ -22,7 +22,7 @@ export interface ManabarsConfig {
   credentialPaths?: Record<string, string>;
   /**
    * Per-provider API keys, keyed by provider name, for key-based providers
-   * (e.g. OpenRouter, z.ai). Reaches each adapter via its build context. Empty
+   * (e.g. OpenRouter, z.ai). Reaches each adapter via its build context; absent
    * for the OAuth-file providers (`anthropic`, `openai`).
    */
   apiKeys?: Record<string, string>;
