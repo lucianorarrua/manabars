@@ -8,9 +8,9 @@ a medida que consumís tu cupo. Inspirado en
 **core multiplataforma** reutilizable y una **UI independiente por sistema operativo / escritorio**.
 
 > Estado: 🚧 En desarrollo. **GNOME 50 (Linux)** funcional (orb + popup + preferencias) con
-> los 7 proveedores. **Windows 11** ya arrancó por debajo: el **sidecar** (core + presenter
-> como ejecutable) y la **capa cliente en C#** que lo consume están hechas y testeadas; falta
-> la **UI WPF**. **macOS** aún en diseño. Todo sobre el mismo core.
+> los 7 proveedores. **Windows 11** también funcional: el **sidecar** (core + presenter como
+> ejecutable), la **capa cliente en C#** que lo consume y la **UI WPF** (tray orb + flyout +
+> ajustes/tema/autostart) están hechas. **macOS** aún en diseño. Todo sobre el mismo core.
 
 ---
 
@@ -91,8 +91,8 @@ manabars/
 │   └── platforms/
 │       ├── gnome/          # Extensión GNOME Shell 50 (GJS) — MVP
 │       │   └── design/     # mockup.html — diseño de referencia a respetar
-│       ├── windows/        # App Windows 11 (WPF, en diseño) + capa cliente del sidecar
-│       │   ├── src/        #   ManaBars.Client (C#/net8.0): spawn + parseo + live-time
+│       ├── windows/        # App Windows 11 (WPF) + capa cliente del sidecar
+│       │   ├── src/        #   ManaBars.Client (C#/net8.0) + ManaBars.App (WPF, tray/flyout/ajustes)
 │       │   ├── test/       #   xUnit (multiplataforma)
 │       │   └── design/     # mockup.html
 │       └── macos/          # App/widget macOS
@@ -112,7 +112,7 @@ lo pinta (ver [ADR 0004](docs/adr/0004-platform-delivery.md) y
 [ADR 0007](docs/adr/0007-shared-presenter-and-sidecar-envelope.md)). Cada plataforma sólo
 aporta la capa de presentación.
 
-## Build
+## Build e instalación
 
 Requisito común: Node + `pnpm` (`pnpm install` una vez).
 
@@ -144,18 +144,42 @@ Reiniciá el shell (cerrá sesión y volvé a entrar en Wayland) para que cargue
 
 ### Windows
 
-El seam ya está: el **sidecar** (core + presenter compilado con `bun build --compile`) y la
+Tres capas: el **sidecar** (core + presenter compilado con `bun build --compile`), la
 **capa cliente en C#** (`ManaBars.Client`, `net8.0`) que lo spawnea, parsea el envelope
-`{ version, snapshot, view }` y formatea los countdowns/freshness en vivo. Falta la **UI WPF**
-(tray orb + flyout + settings), en diseño (`packages/platforms/windows/design/mockup.html`).
+`{ version, snapshot, view }` y formatea los countdowns/freshness en vivo, y la **app WPF**
+(`ManaBars.App`: tray orb + flyout Fluent + ajustes/tema/autostart).
 
-```bash
-pnpm --filter @manabars/core build            # el sidecar empaqueta el dist del core
-pnpm --filter @manabars/sidecar build         # → packages/sidecar/dist/manabars-sidecar
-dotnet build packages/platforms/windows/ManaBars.sln   # capa cliente C# (requiere .NET 8 SDK)
+El `.csproj` de la app copia el sidecar a su lado en el build **solo si ya está compilado**,
+así que el orden importa: primero el core, después el sidecar, después la app.
+
+```powershell
+pnpm --filter @manabars/core build       # el sidecar empaqueta el dist del core
+pnpm --filter @manabars/sidecar build    # → packages/sidecar/dist/manabars-sidecar.exe
+dotnet build packages/platforms/windows/ManaBars.sln   # requiere .NET 8 SDK
 ```
 
-La UI WPF es **solo Windows** (no compila/renderiza en Linux); se construye en una PC Windows.
+La app es **solo Windows** (WPF no compila/renderiza en Linux); se construye en una PC Windows.
+
+**Instalar / ejecutar.** Para una corrida rápida en dev, arranca y se va directo a la bandeja
+del sistema:
+
+```powershell
+dotnet run --project packages/platforms/windows/src/ManaBars.App/ManaBars.App.csproj
+```
+
+Para una instalación estable, publicá un binario autocontenido (no requiere tener el SDK/runtime
+instalado) y ejecutalo desde ahí:
+
+```powershell
+dotnet publish packages/platforms/windows/src/ManaBars.App/ManaBars.App.csproj `
+  -c Release -r win-x64 --self-contained -o dist-app
+./dist-app/ManaBars.App.exe             # arranca el orb en la bandeja
+```
+
+Click derecho en el ícono de la bandeja → **Ajustes…** para elegir proveedores (on/off + rutas
+de credenciales), proveedor principal, tema, intervalo de poll y activar **autostart** (arranque
+con la sesión, vía la clave `Run` del usuario). Los ajustes se guardan en
+`%APPDATA%\ManaBars\settings.json` y se aplican en vivo.
 
 ### macOS
 
@@ -279,8 +303,8 @@ Todavía no implementado (ver [Build → macOS](#macos)).
 - [x] UI GNOME 50 sobre el core (MVP)
 - [x] `sidecar`: core + presenter → ejecutable con envelope `{ version, snapshot, view }` (#26)
 - [x] Windows: capa cliente del sidecar en C# — spawn + parseo del envelope + live-time (#27)
+- [x] Windows: UI WPF (tray orb + flyout, settings/theme/autostart) (#28/#29)
 - [ ] Empaquetado de la extensión GNOME (`.shell-extension.zip` para distribución)
-- [ ] Windows: UI WPF (tray orb + flyout, settings/theme/autostart) (#28/#29)
 - [ ] UI macOS sobre el mismo core
 
 ## Créditos

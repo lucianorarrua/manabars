@@ -1,6 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
 using ManaBars.App.ViewModels;
+using Wpf.Ui.Appearance;
 
 namespace ManaBars.App.Views;
 
@@ -27,6 +30,32 @@ public partial class FlyoutWindow : Window
         WindowStartupLocation = WindowStartupLocation.Manual;
         Left = -10000;
         Top = -10000;
+
+        // WPF-UI's app-wide theme apply repaints every window's background/backdrop.
+        // On this AllowsTransparency card that leaves an opaque rectangle behind the
+        // rounded surface (Mica can't apply to a layered window), so re-assert the
+        // flyout's transparency after each theme change.
+        ApplicationThemeManager.Changed += OnApplicationThemeChanged;
+    }
+
+    private void OnApplicationThemeChanged(ApplicationTheme currentTheme, Color systemAccent) =>
+        Dispatcher.Invoke(RestoreTransparency);
+
+    /// <summary>
+    /// Reset both the WPF background and the HWND composition-target background to
+    /// transparent, undoing the opaque fill WPF-UI stamps on every window when the
+    /// theme is applied.
+    /// </summary>
+    private void RestoreTransparency()
+    {
+        Background = Brushes.Transparent;
+
+        var source = PresentationSource.FromVisual(this) as HwndSource
+            ?? HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+        if (source?.CompositionTarget is { } target)
+        {
+            target.BackgroundColor = Colors.Transparent;
+        }
     }
 
     /// <summary>Raised by the footer "Actualizar todo" button (forces a full refresh).</summary>
@@ -61,6 +90,7 @@ public partial class FlyoutWindow : Window
     public void ShowFlyout()
     {
         Show();
+        RestoreTransparency();
         // SizeToContent means the height is only known after a layout pass; place the
         // card against the corner once it has measured.
         UpdateLayout();
