@@ -21,7 +21,8 @@ public sealed class ManaOrb : FrameworkElement
         nameof(Severity), typeof(string), typeof(ManaOrb),
         new FrameworkPropertyMetadata("green", FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private TimeSpan _start = TimeSpan.Zero;
+    private TimeSpan _start;
+    private bool _started;
     private double _elapsed;
     private bool _hooked;
 
@@ -79,7 +80,7 @@ public sealed class ManaOrb : FrameworkElement
         }
 
         _hooked = true;
-        _start = TimeSpan.Zero;
+        _started = false;
         CompositionTarget.Rendering += OnFrame;
     }
 
@@ -102,9 +103,10 @@ public sealed class ManaOrb : FrameworkElement
             return;
         }
 
-        if (_start == TimeSpan.Zero)
+        if (!_started)
         {
             _start = rendering.RenderingTime;
+            _started = true;
         }
 
         _elapsed = (rendering.RenderingTime - _start).TotalSeconds;
