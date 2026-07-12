@@ -51,6 +51,26 @@
       <default>true</default>
       <summary>Track Codex</summary>
     </key>
+    <key name="enable-google" type="b">
+      <default>false</default>
+      <summary>Track Gemini</summary>
+    </key>
+    <key name="enable-copilot" type="b">
+      <default>false</default>
+      <summary>Track Copilot</summary>
+    </key>
+    <key name="enable-cursor" type="b">
+      <default>false</default>
+      <summary>Track Cursor</summary>
+    </key>
+    <key name="enable-openrouter" type="b">
+      <default>false</default>
+      <summary>Track OpenRouter</summary>
+    </key>
+    <key name="enable-zai" type="b">
+      <default>false</default>
+      <summary>Track z.ai</summary>
+    </key>
     <key name="anthropic-credential-path" type="s">
       <default>''</default>
       <summary>Claude credential path override</summary>
@@ -60,6 +80,26 @@
       <default>''</default>
       <summary>Codex credential path override</summary>
       <description>Empty uses the default ~/.codex/auth.json.</description>
+    </key>
+    <key name="google-credential-path" type="s">
+      <default>''</default>
+      <summary>Gemini credential path override</summary>
+      <description>Empty uses the default ~/.gemini/oauth_creds.json.</description>
+    </key>
+    <key name="copilot-credential-path" type="s">
+      <default>''</default>
+      <summary>Copilot credential path override</summary>
+      <description>Empty uses the default ~/.config/github-copilot/apps.json.</description>
+    </key>
+    <key name="openrouter-api-key" type="s">
+      <default>''</default>
+      <summary>OpenRouter API key</summary>
+      <description>Key used to read the OpenRouter credit balance; OpenRouter has no credential file.</description>
+    </key>
+    <key name="zai-api-key" type="s">
+      <default>''</default>
+      <summary>z.ai API key</summary>
+      <description>Key used to read the GLM Coding Plan quota; z.ai has no credential file.</description>
     </key>
     <key name="port-store" type="s">
       <default>'{}'</default>
