@@ -44,7 +44,13 @@ export default class ManabarsPreferences extends ExtensionPreferences {
       title: "Proveedor primario",
       subtitle: "El que se muestra en el orbe del panel",
     });
-    bindComboEnum(principal, settings, "principal-provider", ["anthropic", "openai"], ["Claude", "Codex"]);
+    bindComboEnum(
+      principal,
+      settings,
+      "principal-provider",
+      ["anthropic", "openai", "google", "copilot", "cursor", "openrouter", "zai"],
+      ["Claude", "Codex", "Gemini", "Copilot", "Cursor", "OpenRouter", "z.ai"],
+    );
     group.add(principal);
 
     const panelMode = new Adw.ComboRow({ title: "Etiqueta del panel" });
@@ -82,28 +88,41 @@ export default class ManabarsPreferences extends ExtensionPreferences {
   _providersGroup(settings) {
     const group = new Adw.PreferencesGroup({
       title: "Proveedores",
-      description: "Activá los que uses y, si hace falta, apuntá a otra ruta de credenciales",
+      description: "Activá los que uses y, si hace falta, apuntá a otra ruta de credenciales o pegá tu API key",
     });
 
-    for (const row of this._providerRows(settings, "Claude", "enable-anthropic", "anthropic-credential-path", "~/.claude/.credentials.json")) {
-      group.add(row);
-    }
-    for (const row of this._providerRows(settings, "Codex", "enable-openai", "openai-credential-path", "~/.codex/auth.json")) {
-      group.add(row);
+    // credType: "path" → credential-file override, "apikey" → API key entry,
+    // "cookie" → authenticates via the browser session (no field to fill).
+    const providers = [
+      { title: "Claude", enableKey: "enable-anthropic", credType: "path", credKey: "anthropic-credential-path", hint: "~/.claude/.credentials.json" },
+      { title: "Codex", enableKey: "enable-openai", credType: "path", credKey: "openai-credential-path", hint: "~/.codex/auth.json" },
+      { title: "Gemini", enableKey: "enable-google", credType: "path", credKey: "google-credential-path", hint: "~/.gemini/oauth_creds.json" },
+      { title: "Copilot", enableKey: "enable-copilot", credType: "path", credKey: "copilot-credential-path", hint: "~/.config/github-copilot/apps.json" },
+      { title: "Cursor", enableKey: "enable-cursor", credType: "cookie", hint: "Usa la sesión de cursor.com en tu navegador" },
+      { title: "OpenRouter", enableKey: "enable-openrouter", credType: "apikey", credKey: "openrouter-api-key", hint: "Requiere API key" },
+      { title: "z.ai", enableKey: "enable-zai", credType: "apikey", credKey: "zai-api-key", hint: "Requiere API key" },
+    ];
+
+    for (const provider of providers) {
+      for (const row of this._providerRows(settings, provider)) group.add(row);
     }
 
     return group;
   }
 
-  _providerRows(settings, title, enableKey, pathKey, placeholder) {
-    const toggle = new Adw.SwitchRow({ title, subtitle: placeholder });
+  _providerRows(settings, { title, enableKey, credType, credKey, hint }) {
+    const toggle = new Adw.SwitchRow({ title, subtitle: hint });
     settings.bind(enableKey, toggle, "active", Gio.SettingsBindFlags.DEFAULT);
 
-    const path = new Adw.EntryRow({ title: `Ruta de credenciales · ${title}` });
-    path.set_show_apply_button(true);
-    // Empty means "use the default" (the toggle's subtitle shows that default).
-    settings.bind(pathKey, path, "text", Gio.SettingsBindFlags.DEFAULT);
+    // Cookie-based providers (Cursor) have nothing to configure here.
+    if (credType === "cookie") return [toggle];
 
-    return [toggle, path];
+    const label = credType === "apikey" ? `API key · ${title}` : `Ruta de credenciales · ${title}`;
+    const entry = new Adw.EntryRow({ title: label });
+    entry.set_show_apply_button(true);
+    // For paths, empty means "use the default" (shown in the toggle subtitle).
+    settings.bind(credKey, entry, "text", Gio.SettingsBindFlags.DEFAULT);
+
+    return [toggle, entry];
   }
 }

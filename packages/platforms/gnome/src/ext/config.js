@@ -9,11 +9,37 @@ const POLL_FLOOR_SEC = 300;
 const WARN_PCT = 70;
 const EXHAUSTED_PCT = 90;
 
+/** Provider id → its `enable-*` GSettings key, in a stable display order. */
+const PROVIDER_ENABLE_KEYS = [
+  ["anthropic", "enable-anthropic"],
+  ["openai", "enable-openai"],
+  ["google", "enable-google"],
+  ["copilot", "enable-copilot"],
+  ["cursor", "enable-cursor"],
+  ["openrouter", "enable-openrouter"],
+  ["zai", "enable-zai"],
+];
+
+/** File-credential providers → their path-override GSettings key. */
+const CREDENTIAL_PATH_KEYS = [
+  ["anthropic", "anthropic-credential-path"],
+  ["openai", "openai-credential-path"],
+  ["google", "google-credential-path"],
+  ["copilot", "copilot-credential-path"],
+];
+
+/** Key-based providers → their API-key GSettings key. */
+const API_KEY_KEYS = [
+  ["openrouter", "openrouter-api-key"],
+  ["zai", "zai-api-key"],
+];
+
 /** Providers enabled in prefs, in a stable display order. */
 export function enabledProviders(settings) {
   const providers = [];
-  if (settings.get_boolean("enable-anthropic")) providers.push("anthropic");
-  if (settings.get_boolean("enable-openai")) providers.push("openai");
+  for (const [provider, key] of PROVIDER_ENABLE_KEYS) {
+    if (settings.get_boolean(key)) providers.push(provider);
+  }
   return providers;
 }
 
@@ -21,17 +47,28 @@ export function pollIntervalSec(settings) {
   return Math.max(POLL_FLOOR_SEC, settings.get_int("poll-interval"));
 }
 
-/** Build the core config; empty credential-path strings mean "use the default". */
+/**
+ * Build the core config. Empty credential-path strings mean "use the default";
+ * empty API keys are omitted so the adapter surfaces its own "no API key"
+ * error. Only enabled providers are passed, so unused keys are inert.
+ */
 export function coreConfig(settings) {
   const credentialPaths = {};
-  const anthropicPath = settings.get_string("anthropic-credential-path");
-  const openaiPath = settings.get_string("openai-credential-path");
-  if (anthropicPath) credentialPaths.anthropic = anthropicPath;
-  if (openaiPath) credentialPaths.openai = openaiPath;
+  for (const [provider, key] of CREDENTIAL_PATH_KEYS) {
+    const value = settings.get_string(key);
+    if (value) credentialPaths[provider] = value;
+  }
+
+  const apiKeys = {};
+  for (const [provider, key] of API_KEY_KEYS) {
+    const value = settings.get_string(key);
+    if (value) apiKeys[provider] = value;
+  }
 
   return {
     providers: enabledProviders(settings),
     credentialPaths,
+    apiKeys,
     minIntervalSec: pollIntervalSec(settings),
     thresholds: { warnPct: WARN_PCT, exhaustedPct: EXHAUSTED_PCT },
   };
