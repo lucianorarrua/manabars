@@ -38,6 +38,9 @@ public partial class FlyoutWindow : Window
     /// <summary>Raised by the footer theme button; the app flips + persists the theme.</summary>
     public event EventHandler? ThemeToggleRequested;
 
+    /// <summary>Raised by the footer preferences button; the app opens the settings window.</summary>
+    public event EventHandler? PreferencesRequested;
+
     /// <summary>Show if hidden, hide if shown — the tray left-click entry point.</summary>
     public void ToggleFromTray()
     {
@@ -101,4 +104,11 @@ public partial class FlyoutWindow : Window
 
     private void OnThemeToggleClick(object sender, RoutedEventArgs e) =>
         ThemeToggleRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnPreferencesClick(object sender, RoutedEventArgs e)
+    {
+        // Close the flyout so it doesn't sit on top of the settings window.
+        HideFlyout();
+        PreferencesRequested?.Invoke(this, EventArgs.Empty);
+    }
 }

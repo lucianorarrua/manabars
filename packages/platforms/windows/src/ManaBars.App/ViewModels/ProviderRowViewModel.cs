@@ -30,10 +30,8 @@ public sealed class ProviderRowViewModel : ObservableObject
         // The header orb mirrors the panel chip: same remaining level + severity.
         // Hidden on error (nothing to fill).
         HasError = !string.IsNullOrEmpty(provider.ErrorText);
-        if (!HasError)
-        {
-            OrbImage = OrbRenderer.BuildImageSource(provider.OrbFillPct, provider.OrbColor);
-        }
+        OrbFillPct = provider.OrbFillPct;
+        OrbColor = provider.OrbColor;
 
         var items = IndexItems(usage);
         Bars = provider.Bars
@@ -46,7 +44,8 @@ public sealed class ProviderRowViewModel : ObservableObject
     public string? Plan { get; }
     public bool HasPlan => !string.IsNullOrEmpty(Plan);
     public Geometry IconGeometry { get; }
-    public ImageSource? OrbImage { get; }
+    public double OrbFillPct { get; }
+    public string OrbColor { get; }
     public string SummaryReadout { get; }
     public Brush SummaryBrush { get; }
     public bool Stale { get; }

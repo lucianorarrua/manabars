@@ -21,6 +21,7 @@ public static class OrbRenderer
     private const double Cx = 100;
     private const double Cy = 100;
     private const double R = 80;
+    private const double Tau = 2 * Math.PI;
 
     /// <summary>One severity's orb colors: wave crest/body/floor, halo, drained fill.</summary>
     private sealed record Palette(Color Top, Color Mid, Color Bot, Color Glow, Color Bg);
@@ -56,18 +57,28 @@ public static class OrbRenderer
                 Rgb(0.141, 0.039, 0.051)),
         };
 
-    // The five bubbles: base x, radius, per-bubble white opacity (mb-b1..b5).
-    private static readonly (double X, double Radius, double Opacity)[] Bubbles =
+    // The five bubbles: base x, radius, per-bubble white opacity, rise period (s)
+    // and start delay (s), mirroring .mb-b1..b5 in the SVG / orb-draw.js.
+    private static readonly (double X, double Radius, double Opacity, double Period, double Delay)[] Bubbles =
     {
-        (80, 3.6, 0.7),
-        (118, 2.6, 0.6),
-        (96, 3.0, 0.62),
-        (128, 2.2, 0.5),
-        (66, 2.4, 0.55),
+        (80, 3.6, 0.7, 3.6, 0.0),
+        (118, 2.6, 0.6, 4.6, 0.7),
+        (96, 3.0, 0.62, 4.1, 1.5),
+        (128, 2.2, 0.5, 5.2, 2.2),
+        (66, 2.4, 0.55, 4.4, 3.0),
     };
 
-    /// <summary>A frozen vector drawing of the orb for the given remaining % (0–100).</summary>
-    public static Drawing BuildDrawing(double fillPct, string severity)
+    /// <summary>A static (non-animating) orb frame — used for the tray icon.</summary>
+    public static Drawing BuildDrawing(double fillPct, string severity) =>
+        BuildDrawing(fillPct, severity, elapsedSeconds: 0, animating: false);
+
+    /// <summary>
+    /// A frozen vector drawing of the orb for the given remaining % (0–100). When
+    /// <paramref name="animating"/> is true the glow pulses, the waves bob/travel and
+    /// the bubbles rise at time <paramref name="elapsedSeconds"/> (matching the SVG /
+    /// GNOME animation); otherwise it is the resting frame.
+    /// </summary>
+    public static Drawing BuildDrawing(double fillPct, string severity, double elapsedSeconds, bool animating)
     {
         var p = Palettes.TryGetValue(severity ?? "", out var found) ? found : Palettes["green"];
         var fill = Math.Clamp(fillPct / 100.0, 0, 1);
@@ -79,9 +90,9 @@ public static class OrbRenderer
             // 200×200 design box so the glow that spills past the orb never shifts
             // the image's origin when scaled.
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, View, View));
-            DrawGlow(dc, p);
+            DrawGlow(dc, p, elapsedSeconds, animating);
             DrawEmpty(dc, p);
-            DrawLiquid(dc, p, fill);
+            DrawLiquid(dc, p, fill, elapsedSeconds, animating);
             DrawRings(dc, p);
             DrawGloss(dc);
         }
@@ -98,7 +109,7 @@ public static class OrbRenderer
         return image;
     }
 
-    /// <summary>A fixed-size raster of the orb, for building the system-tray icon.</summary>
+    /// <summary>A fixed-size raster of the (resting) orb, for building the tray icon.</summary>
     public static BitmapSource RenderToBitmap(double fillPct, string severity, int pixelSize)
     {
         var drawing = BuildDrawing(fillPct, severity);
@@ -117,11 +128,11 @@ public static class OrbRenderer
         return rendered;
     }
 
-    private static void DrawGlow(DrawingContext dc, Palette p)
+    private static void DrawGlow(DrawingContext dc, Palette p, double t, bool animating)
     {
-        // .mb-glow, static frame: pulse fixed at 0.5. A soft aura around the rim;
-        // the opaque empty circle painted on top clips it to the halo outside r=80.
-        const double pulse = 0.5;
+        // .mb-glow breathes: opacity/scale on a 3.6s pulse. A soft aura around the
+        // rim; the opaque empty circle painted on top clips it to the halo outside r=80.
+        var pulse = animating ? 0.5 + 0.5 * Math.Sin(Tau * t / 3.6) : 0.5;
         var alpha = 0.7 + 0.3 * pulse; // scales the glow color's own alpha
         var radius = R * (1.16 + 0.07 * pulse);
 
@@ -151,22 +162,24 @@ public static class OrbRenderer
         dc.DrawEllipse(new SolidColorBrush(p.Bg), null, new Point(Cx, Cy), R, R);
     }
 
-    private static void DrawLiquid(DrawingContext dc, Palette p, double fill)
+    private static void DrawLiquid(DrawingContext dc, Palette p, double fill, double t, bool animating)
     {
         dc.PushClip(new EllipseGeometry(new Point(Cx, Cy), R, R));
 
-        // Surface height mirrors the SVG: y = 180 − fill·160. Static bobs.
+        // Surface height mirrors the SVG: y = 180 − fill·160. The waves bob
+        // vertically and travel horizontally with the time phase when animating.
         var surface = 180 - fill * 160;
-        const double backBob = 1.75;
-        const double frontBob = 0.0;
+        var backBob = animating ? 1.75 + 1.75 * Math.Sin(Tau * t / 5) : 1.75;
+        var frontBob = animating ? -0.5 + 2.0 * Math.Sin(Tau * t / 3.8) : 0.0;
+        var travel = animating ? t : 0.0;
 
-        dc.DrawGeometry(SolidBrush(p.Bot, 0.55), null, WaveFill(surface + backBob, 5, 0.05, 0));
-        dc.DrawGeometry(SolidBrush(p.Mid, 1.0), null, WaveFill(surface + frontBob, 6, 0.06, 1));
-        dc.DrawGeometry(SolidBrush(p.Top, 0.45), null, WaveBand(surface + frontBob, 6, 0.06, 1));
+        dc.DrawGeometry(SolidBrush(p.Bot, 0.55), null, WaveFill(surface + backBob, 5, 0.05, travel * 0.6));
+        dc.DrawGeometry(SolidBrush(p.Mid, 1.0), null, WaveFill(surface + frontBob, 6, 0.06, travel * -0.9 + 1));
+        dc.DrawGeometry(SolidBrush(p.Top, 0.45), null, WaveBand(surface + frontBob, 6, 0.06, travel * -0.9 + 1));
 
         if (fill > 0.02)
         {
-            DrawBubbles(dc, surface);
+            DrawBubbles(dc, surface, t, animating);
         }
 
         dc.Pop();
@@ -212,28 +225,31 @@ public static class OrbRenderer
         return geo;
     }
 
-    private static void DrawBubbles(DrawingContext dc, double surface)
+    private static void DrawBubbles(DrawingContext dc, double surface, double t, bool animating)
     {
-        // Static frame: progress fixed at 0.5 (orb-draw.js animating:false path).
-        const double progress = 0.5;
-        var y = 180 - progress * 92;
-        if (y < surface)
-        {
-            return;
-        }
-
-        var alpha = BubbleAlpha(progress);
-        if (alpha <= 0)
-        {
-            return;
-        }
-
-        var scale = 0.6 + 0.4 * progress;
+        // Each bubble rises on its own period/delay; resting frame pins progress
+        // at 0.5 (orb-draw.js animating:false path).
         foreach (var b in Bubbles)
         {
+            var progress = animating ? Frac((t + b.Delay) / b.Period) : 0.5;
+            var y = 180 - progress * 92; // rise from the bottom by 92, like .mb-bubble
+            if (y < surface)
+            {
+                continue; // stay within the liquid
+            }
+
+            var alpha = BubbleAlpha(progress);
+            if (alpha <= 0)
+            {
+                continue;
+            }
+
+            var scale = 0.6 + 0.4 * progress;
             dc.DrawEllipse(SolidBrush(Colors.White, alpha * b.Opacity), null, new Point(b.X, y), b.Radius * scale, b.Radius * scale);
         }
     }
+
+    private static double Frac(double n) => n - Math.Floor(n);
 
     private static void DrawRings(DrawingContext dc, Palette p)
     {

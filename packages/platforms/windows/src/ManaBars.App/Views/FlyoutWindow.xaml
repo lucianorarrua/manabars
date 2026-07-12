@@ -4,6 +4,7 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:views="clr-namespace:ManaBars.App.Views"
         xmlns:vm="clr-namespace:ManaBars.App.ViewModels"
+        xmlns:controls="clr-namespace:ManaBars.App.Controls"
         Title="ManaBars"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -21,15 +22,15 @@
     <views:StringToVisibilityConverter x:Key="StringVis" />
     <views:BoolToVisibilityConverter x:Key="BoolVis" />
 
-    <!-- Theme-neutral grey-alpha tints (like the GNOME stylesheet) so the plan
-         chip and bar track read correctly in both light and dark. -->
-    <SolidColorBrush x:Key="ChipBackground" Color="#2E808080" />
+    <!-- Theme-neutral grey-alpha tints so the plan badge, bar track and provider
+         dividers read correctly in both light and dark. -->
+    <SolidColorBrush x:Key="ChipBackground" Color="#24808080" />
     <SolidColorBrush x:Key="TrackBackground" Color="#38808080" />
-    <SolidColorBrush x:Key="CardTint" Color="#0F808080" />
+    <SolidColorBrush x:Key="Divider" Color="#1F808080" />
 
     <!-- One draining mana bar. -->
     <DataTemplate x:Key="BarTemplate" DataType="{x:Type vm:BarViewModel}">
-      <StackPanel Margin="8,5">
+      <StackPanel Margin="2,5">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -72,105 +73,113 @@
       </StackPanel>
     </DataTemplate>
 
-    <!-- One provider accordion card. -->
+    <!-- One provider: a flat accordion section (no nested card), separated from the
+         previous one by a hairline divider (hidden for the first). -->
     <DataTemplate x:Key="ProviderTemplate" DataType="{x:Type vm:ProviderRowViewModel}">
-      <Border Margin="0,4"
-              CornerRadius="12"
-              Padding="4"
-              Background="{StaticResource CardTint}"
-              BorderThickness="1"
-              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-        <StackPanel>
-          <Button Click="OnProviderHeaderClick"
-                  Background="Transparent"
-                  BorderThickness="0"
-                  Padding="8,9"
-                  HorizontalContentAlignment="Stretch"
-                  Cursor="Hand">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
+      <StackPanel>
+        <Border Height="1" Margin="6,2" Background="{StaticResource Divider}">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="0">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+        </Border>
 
-              <Viewbox Grid.Column="0" Width="18" Height="18" VerticalAlignment="Center">
-                <Path Data="{Binding IconGeometry}"
-                      Fill="{DynamicResource TextFillColorPrimaryBrush}"
-                      Stretch="Uniform" />
-              </Viewbox>
+        <Button Click="OnProviderHeaderClick"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="6,9"
+                HorizontalContentAlignment="Stretch"
+                Cursor="Hand">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
 
-              <TextBlock Grid.Column="1"
-                         Margin="8,0,0,0"
-                         VerticalAlignment="Center"
-                         Text="{Binding Name}"
-                         FontWeight="Bold"
-                         Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Viewbox Grid.Column="0" Width="18" Height="18" VerticalAlignment="Center">
+              <Path Data="{Binding IconGeometry}"
+                    Fill="{DynamicResource TextFillColorPrimaryBrush}"
+                    Stretch="Uniform" />
+            </Viewbox>
 
-              <Border Grid.Column="2"
-                      Margin="8,0,0,0"
-                      VerticalAlignment="Center"
-                      CornerRadius="999"
-                      Padding="8,1"
-                      Background="{StaticResource ChipBackground}"
-                      Visibility="{Binding HasPlan, Converter={StaticResource BoolVis}}">
-                <TextBlock Text="{Binding Plan}"
-                           FontSize="12"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-              </Border>
+            <TextBlock Grid.Column="1"
+                       Margin="8,0,0,0"
+                       VerticalAlignment="Center"
+                       Text="{Binding Name}"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
 
-              <TextBlock Grid.Column="3"
-                         Margin="6,0,0,0"
-                         VerticalAlignment="Center"
-                         Text="{Binding StaleText}"
+            <Border Grid.Column="2"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    CornerRadius="5"
+                    Padding="7,2"
+                    Background="{StaticResource ChipBackground}"
+                    Visibility="{Binding HasPlan, Converter={StaticResource BoolVis}}">
+              <TextBlock Text="{Binding Plan}"
                          FontSize="11"
-                         Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                         Visibility="{Binding HasStale, Converter={StaticResource BoolVis}}" />
+                         Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Border>
 
-              <Image Grid.Column="5"
-                     Width="28"
-                     Height="28"
-                     Margin="8,0,0,0"
-                     VerticalAlignment="Center"
-                     Source="{Binding OrbImage}"
-                     Visibility="{Binding HasError, Converter={StaticResource InverseBool}}" />
+            <TextBlock Grid.Column="3"
+                       Margin="6,0,0,0"
+                       VerticalAlignment="Center"
+                       Text="{Binding StaleText}"
+                       FontSize="11"
+                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                       Visibility="{Binding HasStale, Converter={StaticResource BoolVis}}" />
 
-              <TextBlock Grid.Column="6"
-                         Margin="8,0,0,0"
-                         VerticalAlignment="Center"
-                         Text="{Binding SummaryReadout}"
-                         FontWeight="Bold"
-                         Foreground="{Binding SummaryBrush}" />
+            <controls:ManaOrb Grid.Column="5"
+                              Width="28"
+                              Height="28"
+                              Margin="8,0,0,0"
+                              VerticalAlignment="Center"
+                              FillPct="{Binding OrbFillPct}"
+                              Severity="{Binding OrbColor}"
+                              Visibility="{Binding HasError, Converter={StaticResource InverseBool}}" />
 
-              <Grid Grid.Column="7" Margin="8,0,0,0" VerticalAlignment="Center">
-                <ui:SymbolIcon Symbol="ChevronDown24" FontSize="14"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                               Visibility="{Binding IsExpanded, Converter={StaticResource BoolVis}}" />
-                <ui:SymbolIcon Symbol="ChevronRight24" FontSize="14"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                               Visibility="{Binding IsExpanded, Converter={StaticResource InverseBool}}" />
-              </Grid>
+            <TextBlock Grid.Column="6"
+                       Margin="8,0,0,0"
+                       VerticalAlignment="Center"
+                       Text="{Binding SummaryReadout}"
+                       FontWeight="Bold"
+                       Foreground="{Binding SummaryBrush}" />
+
+            <Grid Grid.Column="7" Margin="8,0,0,0" VerticalAlignment="Center">
+              <ui:SymbolIcon Symbol="ChevronDown24" FontSize="14"
+                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                             Visibility="{Binding IsExpanded, Converter={StaticResource BoolVis}}" />
+              <ui:SymbolIcon Symbol="ChevronRight24" FontSize="14"
+                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                             Visibility="{Binding IsExpanded, Converter={StaticResource InverseBool}}" />
             </Grid>
-          </Button>
+          </Grid>
+        </Button>
 
-          <StackPanel Visibility="{Binding IsExpanded, Converter={StaticResource BoolVis}}">
-            <TextBlock Margin="8,4"
-                       TextWrapping="Wrap"
-                       Text="{Binding ErrorText}"
-                       Foreground="#f66151"
-                       Visibility="{Binding HasError, Converter={StaticResource BoolVis}}" />
-            <ItemsControl ItemsSource="{Binding Bars}" ItemTemplate="{StaticResource BarTemplate}" />
-          </StackPanel>
+        <StackPanel Margin="0,0,0,4" Visibility="{Binding IsExpanded, Converter={StaticResource BoolVis}}">
+          <TextBlock Margin="2,4"
+                     TextWrapping="Wrap"
+                     Text="{Binding ErrorText}"
+                     Foreground="#f66151"
+                     Visibility="{Binding HasError, Converter={StaticResource BoolVis}}" />
+          <ItemsControl ItemsSource="{Binding Bars}" ItemTemplate="{StaticResource BarTemplate}" />
         </StackPanel>
-      </Border>
+      </StackPanel>
     </DataTemplate>
   </Window.Resources>
 
+  <!-- The single rounded flyout surface. -->
   <Border Margin="14"
           CornerRadius="12"
           Background="{DynamicResource ApplicationBackgroundBrush}"
@@ -180,9 +189,9 @@
       <DropShadowEffect BlurRadius="26" ShadowDepth="5" Direction="270" Opacity="0.32" Color="Black" />
     </Border.Effect>
 
-    <StackPanel Margin="14,12">
+    <StackPanel Margin="16,12">
       <!-- Header: title + live freshness. -->
-      <Grid Margin="4,2,4,10">
+      <Grid Margin="2,2,2,8">
         <TextBlock Text="{Binding Title}"
                    FontWeight="Bold"
                    FontSize="14"
@@ -201,14 +210,16 @@
                   IsClosable="False"
                   Margin="0,0,0,8" />
 
-      <!-- Provider accordion. -->
+      <!-- Provider accordion (flat sections). -->
       <ItemsControl ItemsSource="{Binding Providers}"
+                    AlternationCount="16"
                     ItemTemplate="{StaticResource ProviderTemplate}" />
 
-      <!-- Footer: refresh + theme toggle. -->
-      <Grid Margin="0,8,0,0">
+      <!-- Footer: refresh + preferences + theme toggle. -->
+      <Grid Margin="0,10,0,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <ui:Button Grid.Column="0"
@@ -218,6 +229,11 @@
                    Icon="{ui:SymbolIcon ArrowSync24}"
                    Content="{Binding RefreshLabel}" />
         <ui:Button Grid.Column="1"
+                   Margin="8,0,0,0"
+                   Click="OnPreferencesClick"
+                   ToolTip="Preferencias"
+                   Icon="{ui:SymbolIcon Settings24}" />
+        <ui:Button Grid.Column="2"
                    Margin="8,0,0,0"
                    Click="OnThemeToggleClick"
                    ToolTip="Cambiar tema"
