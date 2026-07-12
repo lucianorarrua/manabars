@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using ManaBars.App.Rendering;
 using ManaBars.App.Services;
 using ManaBars.App.ViewModels;
 
@@ -21,6 +22,7 @@ internal static class SelfTest
         ok &= Check(report, "settings round-trip", SettingsRoundTrip);
         ok &= Check(report, "autostart toggle", AutostartToggle);
         ok &= Check(report, "BuildConfig overrides + enabled", BuildConfigLogic);
+        ok &= Check(report, "orb animation produces motion", OrbAnimationMoves);
 
         report.Insert(0, ok ? "ALL PASS\n\n" : "FAILURES\n\n");
         Directory.CreateDirectory(Path.GetDirectoryName(reportPath)!);
@@ -95,6 +97,40 @@ internal static class SelfTest
         {
             AutostartManager.SetEnabled(wasEnabled); // restore prior state
         }
+    }
+
+    private static string? OrbAnimationMoves()
+    {
+        // Two animated frames at different phases must differ; a static orb would
+        // produce identical pixels. (The resting frame is asserted equal to itself.)
+        var frame0 = RenderOrb(0.0, animating: true);
+        var frame1 = RenderOrb(1.4, animating: true);
+        var restingA = RenderOrb(0.0, animating: false);
+        var restingB = RenderOrb(9.9, animating: false);
+
+        if (frame0.SequenceEqual(frame1)) return "animated frames at t=0 and t=1.4 are identical";
+        if (!restingA.SequenceEqual(restingB)) return "resting frame is not stable across time";
+        return null;
+    }
+
+    private static byte[] RenderOrb(double elapsed, bool animating)
+    {
+        const int size = 48;
+        var drawing = OrbRenderer.BuildDrawing(84, "green", elapsed, animating);
+        var visual = new System.Windows.Media.DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.PushTransform(new System.Windows.Media.ScaleTransform(size / 200.0, size / 200.0));
+            dc.DrawDrawing(drawing);
+            dc.Pop();
+        }
+
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            size, size, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bmp.Render(visual);
+        var pixels = new byte[size * size * 4];
+        bmp.CopyPixels(pixels, size * 4, 0);
+        return pixels;
     }
 
     private static string? BuildConfigLogic()

@@ -49,6 +49,21 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args is ["--render-icon", var iconPath])
+        {
+            try
+            {
+                Dev.IconGenerator.Write(iconPath);
+            }
+            catch (Exception ex)
+            {
+                LogCrash(ex);
+            }
+
+            Shutdown();
+            return;
+        }
+
         if (e.Args is ["--selftest", var reportPath])
         {
             try
@@ -95,6 +110,7 @@ public partial class App : Application
         // Refresh on open (respects the sidecar cache interval — cheap when warm).
         _flyout.Opened += (_, _) => _ = _usageService.RefreshAsync();
         _flyout.ThemeToggleRequested += (_, _) => ToggleTheme();
+        _flyout.PreferencesRequested += (_, _) => OpenSettings();
 
         // Force the flyout's window handle now (without showing it) so the theme
         // watcher can hook it immediately, and "auto" reacts to Windows theme
