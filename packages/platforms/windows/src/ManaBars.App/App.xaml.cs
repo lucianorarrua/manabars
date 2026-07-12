@@ -112,14 +112,13 @@ public partial class App : Application
         _flyout.ThemeToggleRequested += (_, _) => ToggleTheme();
         _flyout.PreferencesRequested += (_, _) => OpenSettings();
 
-        // Force the flyout's window handle now (without showing it) so the theme
-        // watcher can hook it immediately, and "auto" reacts to Windows theme
-        // changes from startup rather than only after the first flyout open.
+        // Force the flyout's window handle now (without showing it) so it can reset
+        // its own transparency after the theme is applied (see RestoreTransparency).
         new System.Windows.Interop.WindowInteropHelper(_flyout).EnsureHandle();
 
-        // Apply the saved theme; "auto" follows Windows live, watching the flyout's
-        // (always-alive) window so it reacts even while hidden.
-        ThemeService.Apply(_config.Theme, _flyout);
+        // Apply the saved theme; "auto" follows Windows live via a hidden watch
+        // window (kept off the flyout so it isn't repainted opaque).
+        ThemeService.Apply(_config.Theme);
 
         CreateTrayIcon();
 
@@ -242,7 +241,7 @@ public partial class App : Application
 
         var viewModel = new SettingsViewModel(_config, AutostartManager.IsEnabled());
         _settingsWindow = new SettingsWindow(viewModel);
-        _settingsWindow.ThemeChangeRequested += (_, theme) => ThemeService.Apply(theme, _flyout);
+        _settingsWindow.ThemeChangeRequested += (_, theme) => ThemeService.Apply(theme);
         _settingsWindow.AutostartChangeRequested += (_, enabled) => AutostartManager.SetEnabled(enabled);
         _settingsWindow.Committed += (_, config) => ApplySettings(config);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
@@ -264,7 +263,7 @@ public partial class App : Application
         }
 
         _heartbeat.Interval = TimeSpan.FromSeconds(config.EffectivePollIntervalSeconds);
-        ThemeService.Apply(config.Theme, _flyout);
+        ThemeService.Apply(config.Theme);
         _ = _usageService.RefreshAsync(forceRefresh: true);
     }
 
@@ -276,7 +275,7 @@ public partial class App : Application
     {
         var next = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark ? "light" : "dark";
         _config = _config with { Theme = next };
-        ThemeService.Apply(next, _flyout);
+        ThemeService.Apply(next);
         try
         {
             _settingsStore.Save(_config);
