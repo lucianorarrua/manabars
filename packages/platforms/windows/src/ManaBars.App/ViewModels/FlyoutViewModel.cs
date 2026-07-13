@@ -1,4 +1,5 @@
 using System.Globalization;
+using ManaBars.App.Resources;
 using ManaBars.Client;
 
 namespace ManaBars.App.ViewModels;
@@ -20,8 +21,10 @@ public sealed class FlyoutViewModel : ObservableObject
 
     private UsageSnapshot? _snapshot;
     private string _title = "MANABARS";
-    private string _freshnessText = "upd. —";
-    private string _refreshLabel = "Refresh all";
+    // English-default seeds shown before the first envelope arrives; localized via the
+    // app's UI culture (the baked envelope then overrides Title/RefreshLabel per #48).
+    private string _freshnessText = Strings.FlyoutFreshnessPlaceholder;
+    private string _refreshLabel = Strings.FlyoutRefreshDefault;
     private string? _errorMessage;
     private List<ProviderRowViewModel> _providers = new();
 
@@ -138,17 +141,17 @@ public sealed class FlyoutViewModel : ObservableObject
     {
         if (error is null)
         {
-            return "No se pudo obtener el uso.";
+            return Strings.ErrorGeneric;
         }
 
         return error.Kind switch
         {
-            SidecarFailureKind.SpawnFailed => "No se encontró el sidecar. Reinstalá la app.",
-            SidecarFailureKind.NonZeroExit => "El sidecar falló al obtener el uso.",
-            SidecarFailureKind.EmptyOutput => "El sidecar no devolvió datos.",
-            SidecarFailureKind.MalformedJson => "Respuesta del sidecar ilegible.",
-            SidecarFailureKind.VersionMismatch => "Versión del sidecar incompatible. Actualizá la app.",
-            _ => "No se pudo obtener el uso.",
+            SidecarFailureKind.SpawnFailed => Strings.ErrorSpawnFailed,
+            SidecarFailureKind.NonZeroExit => Strings.ErrorNonZeroExit,
+            SidecarFailureKind.EmptyOutput => Strings.ErrorEmptyOutput,
+            SidecarFailureKind.MalformedJson => Strings.ErrorMalformedJson,
+            SidecarFailureKind.VersionMismatch => Strings.ErrorVersionMismatch,
+            _ => Strings.ErrorGeneric,
         };
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Media;
 using ManaBars.App.Rendering;
+using ManaBars.App.Resources;
 using ManaBars.App.Services;
 
 namespace ManaBars.App.ViewModels;
@@ -53,6 +54,7 @@ public sealed class SettingsViewModel : ObservableObject
     private string _orbWindow;
     private string _panelMode;
     private string _theme;
+    private string _locale;
     private int _pollIntervalSeconds;
     private bool _autostart;
 
@@ -62,6 +64,7 @@ public sealed class SettingsViewModel : ObservableObject
         _orbWindow = config.OrbWindow;
         _panelMode = config.PanelMode;
         _theme = config.Theme;
+        _locale = config.Locale;
         _pollIntervalSeconds = config.EffectivePollIntervalSeconds;
         _autostart = autostart;
 
@@ -80,22 +83,29 @@ public sealed class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<OptionItem> OrbWindowOptions { get; } = new[]
     {
-        new OptionItem("Sesión", "session"),
-        new OptionItem("Semanal", "weekly"),
+        new OptionItem(Strings.OrbWindowSession, "session"),
+        new OptionItem(Strings.OrbWindowWeekly, "weekly"),
     };
 
     public IReadOnlyList<OptionItem> PanelModeOptions { get; } = new[]
     {
-        new OptionItem("Ícono + %", "icon-percent"),
-        new OptionItem("Solo ícono", "icon-only"),
-        new OptionItem("Compacto", "compact"),
+        new OptionItem(Strings.PanelModeIconPercent, "icon-percent"),
+        new OptionItem(Strings.PanelModeIconOnly, "icon-only"),
+        new OptionItem(Strings.PanelModeCompact, "compact"),
     };
 
     public IReadOnlyList<OptionItem> ThemeOptions { get; } = new[]
     {
-        new OptionItem("Automático", "auto"),
-        new OptionItem("Claro", "light"),
-        new OptionItem("Oscuro", "dark"),
+        new OptionItem(Strings.ThemeAuto, "auto"),
+        new OptionItem(Strings.ThemeLight, "light"),
+        new OptionItem(Strings.ThemeDark, "dark"),
+    };
+
+    /// <summary>Language picker: the endonyms map to the persisted BCP-47 locale.</summary>
+    public IReadOnlyList<OptionItem> LanguageOptions { get; } = new[]
+    {
+        new OptionItem(Strings.LanguageEnglish, "en"),
+        new OptionItem(Strings.LanguageSpanish, "es"),
     };
 
     public ObservableCollection<ProviderSettingViewModel> Providers { get; }
@@ -122,6 +132,13 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get => _theme;
         set => SetProperty(ref _theme, value);
+    }
+
+    /// <summary>BCP-47 UI locale (<c>en</c>/<c>es</c>); persisted and drives the sidecar <c>--locale</c>.</summary>
+    public string Locale
+    {
+        get => _locale;
+        set => SetProperty(ref _locale, value);
     }
 
     /// <summary>Floor is enforced on save; the NumberBox also sets a minimum of 300.</summary>
@@ -164,6 +181,7 @@ public sealed class SettingsViewModel : ObservableObject
             OrbWindow = OrbWindow,
             PanelMode = PanelMode,
             Theme = Theme,
+            Locale = Locale,
             PollIntervalSeconds = Math.Max(AppConfig.MinPollIntervalSeconds, PollIntervalSeconds),
             CredentialPaths = overrides,
         };

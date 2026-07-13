@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Neutral / default (English) UI strings for the Windows app's own native chrome:
+    the Settings window, the tray menu, and the flyout chrome. Content strings
+    (baked envelope + live-tick text) are localized by the sidecar/presenter and the
+    LiveTimeCatalog, not here. The es culture lives in Strings.es.resx. English is the
+    default (spec #46). See Strings.Designer.cs for the strongly-typed accessor.
+  -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SettingsWindowTitle" xml:space="preserve">
+    <value>ManaBars — Settings</value>
+  </data>
+  <data name="SettingsHeading" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SectionGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="PrincipalProviderTitle" xml:space="preserve">
+    <value>Primary provider</value>
+  </data>
+  <data name="PrincipalProviderDescription" xml:space="preserve">
+    <value>The one shown in the panel orb</value>
+  </data>
+  <data name="PanelLabelTitle" xml:space="preserve">
+    <value>Panel label</value>
+  </data>
+  <data name="PanelLabelDescription" xml:space="preserve">
+    <value>What the tray icon shows</value>
+  </data>
+  <data name="OrbFollowsTitle" xml:space="preserve">
+    <value>The orb follows</value>
+  </data>
+  <data name="OrbFollowsDescription" xml:space="preserve">
+    <value>Which window the orb shows (level and color)</value>
+  </data>
+  <data name="RefreshIntervalTitle" xml:space="preserve">
+    <value>Refresh interval</value>
+  </data>
+  <data name="RefreshIntervalDescription" xml:space="preserve">
+    <value>Seconds between checks (min. 300)</value>
+  </data>
+  <data name="ThemeTitle" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeDescription" xml:space="preserve">
+    <value>Light, dark or automatic (follows Windows)</value>
+  </data>
+  <data name="AutostartTitle" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="AutostartDescription" xml:space="preserve">
+    <value>Launches minimized to the tray</value>
+  </data>
+  <data name="SectionProviders" xml:space="preserve">
+    <value>Providers</value>
+  </data>
+  <data name="CredentialPathTooltip" xml:space="preserve">
+    <value>Credential file path (empty = default)</value>
+  </data>
+  <data name="LanguageTitle" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="LanguageDescription" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="OrbWindowSession" xml:space="preserve">
+    <value>Session</value>
+  </data>
+  <data name="OrbWindowWeekly" xml:space="preserve">
+    <value>Weekly</value>
+  </data>
+  <data name="PanelModeIconPercent" xml:space="preserve">
+    <value>Icon + %</value>
+  </data>
+  <data name="PanelModeIconOnly" xml:space="preserve">
+    <value>Icon only</value>
+  </data>
+  <data name="PanelModeCompact" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="ThemeAuto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="LanguageEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="LanguageSpanish" xml:space="preserve">
+    <value>Español</value>
+  </data>
+  <data name="TrayRefreshAll" xml:space="preserve">
+    <value>Refresh all</value>
+  </data>
+  <data name="TraySettings" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="TrayExit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="TrayNoData" xml:space="preserve">
+    <value>no data</value>
+  </data>
+  <data name="FlyoutPreferencesTooltip" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="FlyoutThemeToggleTooltip" xml:space="preserve">
+    <value>Toggle theme</value>
+  </data>
+  <data name="FlyoutRefreshDefault" xml:space="preserve">
+    <value>Refresh all</value>
+  </data>
+  <data name="FlyoutFreshnessPlaceholder" xml:space="preserve">
+    <value>upd. —</value>
+  </data>
+  <data name="ErrorGeneric" xml:space="preserve">
+    <value>Couldn't fetch usage.</value>
+  </data>
+  <data name="ErrorSpawnFailed" xml:space="preserve">
+    <value>Sidecar not found. Reinstall the app.</value>
+  </data>
+  <data name="ErrorNonZeroExit" xml:space="preserve">
+    <value>The sidecar failed to fetch usage.</value>
+  </data>
+  <data name="ErrorEmptyOutput" xml:space="preserve">
+    <value>The sidecar returned no data.</value>
+  </data>
+  <data name="ErrorMalformedJson" xml:space="preserve">
+    <value>Unreadable sidecar response.</value>
+  </data>
+  <data name="ErrorVersionMismatch" xml:space="preserve">
+    <value>Incompatible sidecar version. Update the app.</value>
+  </data>
+</root>

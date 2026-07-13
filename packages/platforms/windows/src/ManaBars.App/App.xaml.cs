@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Threading;
 using H.NotifyIcon;
 using ManaBars.App.Rendering;
+using ManaBars.App.Resources;
 using ManaBars.App.Services;
 using ManaBars.App.ViewModels;
 using ManaBars.App.Views;
@@ -92,10 +94,14 @@ public partial class App : Application
         };
 
         // A tray widget outlives its windows: closing the flyout or settings must
-        // not exit the app — only the "Salir" menu (or autostart replacement) does.
+        // not exit the app — only the Exit menu (or autostart replacement) does.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         _config = _settingsStore.Load();
+
+        // Resolve the app's own native chrome (Settings/tray/flyout) in the configured
+        // locale; the Strings resource looks up CurrentUICulture. English is default.
+        ApplyUiCulture(_config.Locale);
 
         _usageService = new UsageService(() => _config);
         _usageService.Updated += OnUsageUpdated;
@@ -188,17 +194,17 @@ public partial class App : Application
     {
         var menu = new System.Windows.Controls.ContextMenu();
 
-        var refresh = new System.Windows.Controls.MenuItem { Header = "Actualizar todo" };
+        var refresh = new System.Windows.Controls.MenuItem { Header = Strings.TrayRefreshAll };
         refresh.Click += (_, _) => _ = _usageService.RefreshAsync(forceRefresh: true);
         menu.Items.Add(refresh);
 
-        var settings = new System.Windows.Controls.MenuItem { Header = "Ajustes…" };
+        var settings = new System.Windows.Controls.MenuItem { Header = Strings.TraySettings };
         settings.Click += (_, _) => OpenSettings();
         menu.Items.Add(settings);
 
         menu.Items.Add(new System.Windows.Controls.Separator());
 
-        var exit = new System.Windows.Controls.MenuItem { Header = "Salir" };
+        var exit = new System.Windows.Controls.MenuItem { Header = Strings.TrayExit };
         exit.Click += (_, _) => Shutdown();
         menu.Items.Add(exit);
 
@@ -225,7 +231,7 @@ public partial class App : Application
             }
             else
             {
-                _trayIcon.ToolTipText = "ManaBars — sin datos";
+                _trayIcon.ToolTipText = $"ManaBars — {Strings.TrayNoData}";
             }
         });
     }
@@ -262,9 +268,28 @@ public partial class App : Application
             LogCrash(ex); // a failed save shouldn't tear the app down.
         }
 
+        // Re-resolve the native chrome in the chosen locale and rebuild the tray menu
+        // so it re-localizes without a restart; the next poll re-localizes the baked
+        // envelope + live-tick strings (#48). Already-open windows (this settings
+        // window, the flyout) keep their current text until reopened.
+        ApplyUiCulture(config.Locale);
+        _trayIcon.ContextMenu = BuildTrayMenu();
+
         _heartbeat.Interval = TimeSpan.FromSeconds(config.EffectivePollIntervalSeconds);
         ThemeService.Apply(config.Theme);
         _ = _usageService.RefreshAsync(forceRefresh: true);
+    }
+
+    /// <summary>
+    /// Point the process's UI culture at the chosen locale so the generated
+    /// <see cref="Strings"/> resource resolves the matching <c>.resx</c> (English by
+    /// default). Set on the default thread too so windows created later inherit it.
+    /// </summary>
+    private static void ApplyUiCulture(string locale)
+    {
+        var culture = LiveTimeCatalog.ToCulture(locale);
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        Thread.CurrentThread.CurrentUICulture = culture;
     }
 
     /// <summary>

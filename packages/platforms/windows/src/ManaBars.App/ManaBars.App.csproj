@@ -16,6 +16,9 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>ManaBars.App</RootNamespace>
     <AssemblyName>ManaBars.App</AssemblyName>
+    <!-- English is the default UI language: the neutral .resx holds English, so any
+         non-es culture resolves to it without probing for an en satellite (#50). -->
+    <NeutralResourcesLanguage>en</NeutralResourcesLanguage>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\manabars.ico</ApplicationIcon>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -29,6 +32,24 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ManaBars.Client\ManaBars.Client.csproj" />
+  </ItemGroup>
+
+  <!--
+    Localized UI strings for the app's own native chrome (Settings/tray/flyout).
+    The .resx files are auto-included as embedded resources by the SDK defaults;
+    these Update items just wire the strongly-typed Strings class (a checked-in
+    Strings.Designer.cs, since the VS-only ResX generator doesn't run on CI).
+  -->
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Strings.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+      <LastGenOutput>Strings.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <Compile Update="Resources\Strings.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Strings.resx</DependentUpon>
+    </Compile>
   </ItemGroup>
 
   <!-- Provider logos shipped in the bundle (recolored to the popup foreground). -->
