@@ -1,10 +1,14 @@
 /**
  * Pure formatting helpers for the presenter. Every string the UI shows is built
- * here so it can be asserted in Vitest without a running GNOME Shell. All texts
- * are Spanish and match `design/mockup.html` exactly (AGENTS.md fidelity rule).
+ * here so it can be asserted in Vitest without a running GNOME Shell. The literal
+ * texts come from the typed message catalog (`messages.ts`) for the active locale
+ * — no display string is hardcoded here — while numeric/unit/`Intl` interpolation
+ * stays locale-aware below. The `es` catalog matches `design/mockup.html` exactly
+ * (AGENTS.md fidelity rule).
  */
 
 import type { ProviderStatus, Status } from "@manabars/core";
+import { type Messages, fill } from "./messages.js";
 import type { Severity } from "./types.js";
 
 /** Map the core's health to the mockup's status palette. `error` reads as red. */
@@ -31,10 +35,13 @@ const SECONDS_PER_DAY = 86400;
 /** Windows at or below this are "short" → relative-only reset text. */
 const SHORT_WINDOW_SECONDS = SECONDS_PER_DAY;
 
-/** "ventana 5h" / "ventana 7d" / "ventana 30m" — `null` when there is no window. */
-export function windowHint(windowSeconds: number | null | undefined): string | null {
+/** "ventana 5h" / "window 7d" / "ventana 30m" — `null` when there is no window. */
+export function windowHint(
+  windowSeconds: number | null | undefined,
+  messages: Messages,
+): string | null {
   if (windowSeconds == null || !Number.isFinite(windowSeconds) || windowSeconds <= 0) return null;
-  return `ventana ${formatWindowLength(windowSeconds)}`;
+  return fill(messages.windowHint, { len: formatWindowLength(windowSeconds) });
 }
 
 function formatWindowLength(seconds: number): string {
@@ -54,8 +61,9 @@ export function resetText(args: {
   now: Date;
   timeZone: string;
   locale: string;
+  messages: Messages;
 }): string | null {
-  const { resetsAt, windowSeconds, now, timeZone, locale } = args;
+  const { resetsAt, windowSeconds, now, timeZone, locale, messages } = args;
   if (!resetsAt) return null;
   const reset = new Date(resetsAt);
   if (Number.isNaN(reset.getTime())) return null;
@@ -64,11 +72,11 @@ export function resetText(args: {
   const isLong = windowSeconds != null && windowSeconds > SHORT_WINDOW_SECONDS;
 
   if (!isLong) {
-    return `Reinicia en ${formatHoursMinutes(remainingMs)}`;
+    return fill(messages.resetIn, { rel: formatHoursMinutes(remainingMs) });
   }
   const weekday = formatWeekday(reset, timeZone, locale);
   const clock = formatClock(reset, timeZone, locale);
-  return `Reinicia ${weekday} ${clock} · ${formatDaysHours(remainingMs)}`;
+  return fill(messages.resetAt, { weekday, clock, rel: formatDaysHours(remainingMs) });
 }
 
 /** "3h 12m" (short reset). Sub-hour → "12m"; never negative. */
@@ -114,11 +122,15 @@ function formatClock(date: Date, timeZone: string, locale: string): string {
 }
 
 /** "act. hace 12s" from the oldest provider fetch; `null` age → "act. —". */
-export function freshnessText(oldestFetchedAt: string | null, now: Date): string {
-  if (!oldestFetchedAt) return "act. —";
+export function freshnessText(
+  oldestFetchedAt: string | null,
+  now: Date,
+  messages: Messages,
+): string {
+  if (!oldestFetchedAt) return messages.freshnessNone;
   const fetched = new Date(oldestFetchedAt);
-  if (Number.isNaN(fetched.getTime())) return "act. —";
-  return `act. hace ${formatAge(now.getTime() - fetched.getTime())}`;
+  if (Number.isNaN(fetched.getTime())) return messages.freshnessNone;
+  return fill(messages.freshnessAgo, { age: formatAge(now.getTime() - fetched.getTime()) });
 }
 
 /** "12s" / "5m" / "3h" / "2d" — coarsest whole unit; never negative. */
@@ -141,15 +153,16 @@ export function amountReadout(args: {
   used: number | null | undefined;
   limit: number | null | undefined;
   unit: string | null | undefined;
+  messages: Messages;
 }): string {
-  const { used, limit, unit } = args;
+  const { used, limit, unit, messages } = args;
   const hasUsed = typeof used === "number" && Number.isFinite(used);
   const hasLimit = typeof limit === "number" && Number.isFinite(limit);
 
   if (hasUsed && hasLimit) return `${formatQuantity(used, unit)} / ${formatQuantity(limit, unit)}`;
   if (hasLimit) return formatQuantity(limit, unit);
   if (hasUsed) return formatQuantity(used, unit);
-  return "Sin límite";
+  return messages.unlimited;
 }
 
 /**
@@ -162,6 +175,7 @@ export function remainingAmountReadout(args: {
   used: number | null | undefined;
   limit: number | null | undefined;
   unit: string | null | undefined;
+  messages: Messages;
 }): string {
   const { used, limit, unit } = args;
   const hasUsed = typeof used === "number" && Number.isFinite(used);
