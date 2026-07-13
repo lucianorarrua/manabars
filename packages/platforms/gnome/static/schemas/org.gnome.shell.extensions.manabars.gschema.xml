@@ -14,6 +14,10 @@
     <value nick="session" value="0"/>
     <value nick="weekly" value="1"/>
   </enum>
+  <enum id="org.gnome.shell.extensions.manabars.locale">
+    <value nick="en" value="0"/>
+    <value nick="es" value="1"/>
+  </enum>
 
   <schema id="org.gnome.shell.extensions.manabars"
           path="/org/gnome/shell/extensions/manabars/">
@@ -36,6 +40,11 @@
       <default>'auto'</default>
       <summary>Popup theme</summary>
       <description>auto follows the system color-scheme; light/dark force it.</description>
+    </key>
+    <key name="locale" enum="org.gnome.shell.extensions.manabars.locale">
+      <default>'en'</default>
+      <summary>Language</summary>
+      <description>UI language for content and native chrome; English by default.</description>
     </key>
     <key name="poll-interval" type="i">
       <default>300</default>

@@ -14,6 +14,8 @@ public class EnvelopeParserTests
         Assert.Null(outcome.Error);
         var envelope = outcome.Envelope!;
         Assert.Equal(1, envelope.Version);
+        // The envelope carries the resolved locale so the live-tick catalog can match it (#48).
+        Assert.Equal("es", envelope.Locale);
 
         var provider = Assert.Single(envelope.Snapshot!.Providers);
         Assert.Equal("anthropic", provider.Provider);
@@ -33,6 +35,17 @@ public class EnvelopeParserTests
         Assert.Equal("green", envelope.View.Orb.Color);
         var providerView = Assert.Single(envelope.View.Popup.Providers);
         Assert.Equal(3, providerView.Bars.Count);
+    }
+
+    [Fact]
+    public void A_missing_locale_parses_as_null_for_the_english_fallback()
+    {
+        // An older sidecar (or any envelope without the additive field) still parses;
+        // the client treats a null locale as English (#48).
+        var outcome = EnvelopeParser.Parse(Fixtures.ErrorProviderEnvelope);
+
+        Assert.True(outcome.IsSuccess);
+        Assert.Null(outcome.Envelope!.Locale);
     }
 
     [Fact]

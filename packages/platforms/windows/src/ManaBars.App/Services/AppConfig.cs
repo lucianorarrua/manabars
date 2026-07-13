@@ -27,8 +27,12 @@ public sealed record AppConfig
     public IReadOnlyDictionary<string, string> CredentialPaths { get; init; } =
         new Dictionary<string, string>();
 
-    /// <summary>BCP-47 locale for weekday names — Spanish, matching the mockup.</summary>
-    public string Locale { get; init; } = "es-ES";
+    /// <summary>
+    /// BCP-47 locale for the whole UI (baked envelope + live-tick strings). Passed
+    /// to the sidecar as <c>--locale</c> and mirrored by the live-tick catalog.
+    /// English by default, matching the presenter (#46/#48).
+    /// </summary>
+    public string Locale { get; init; } = "en";
 
     /// <summary>UI theme: <c>auto</c> (follow Windows) / <c>light</c> / <c>dark</c>.</summary>
     public string Theme { get; init; } = "auto";

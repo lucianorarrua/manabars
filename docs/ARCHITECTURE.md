@@ -120,10 +120,12 @@ For non-JS platforms, the shared logic is delivered as a compiled executable
 with a strict, language-agnostic invocation contract:
 
 - **Input:** CLI flags + env vars (credential paths, cache dir, providers,
-  `--refresh <provider>`).
-- **stdout:** exactly one JSON envelope `{ version, snapshot, view }` — nothing
-  else. `view` is the presenter's `ViewModel` (what native UIs render);
-  `snapshot` is the raw data, included for future needs.
+  `--refresh <provider>`, `--locale <bcp47>` / `MANABARS_LOCALE`).
+- **stdout:** exactly one JSON envelope `{ version, locale, snapshot, view }` —
+  nothing else. `view` is the presenter's `ViewModel` (what native UIs render);
+  `locale` is the resolved language the `view` was rendered in (English by
+  default), which a client re-uses so its live-tick strings match the baked
+  view; `snapshot` is the raw data, included for future needs.
 - **stderr:** logs and diagnostics only, so stdout always parses.
 - **Exit code:** `0` = a snapshot was produced (even with failing providers
   inside); non-zero = catastrophic failure.

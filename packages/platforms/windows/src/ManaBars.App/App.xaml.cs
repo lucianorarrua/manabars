@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Threading;
 using H.NotifyIcon;
@@ -31,9 +30,6 @@ public partial class App : Application
     private SettingsWindow? _settingsWindow;
     private DispatcherTimer _heartbeat = null!;
     private DispatcherTimer _liveTimer = null!;
-    // English by default, matching the presenter's default locale (#46/#47); the
-    // configured locale is threaded in by #48.
-    private readonly CultureInfo _culture = LiveTimeCatalog.ToCulture(LiveTimeCatalog.DefaultLocale);
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -104,7 +100,8 @@ public partial class App : Application
         _usageService = new UsageService(() => _config);
         _usageService.Updated += OnUsageUpdated;
 
-        _flyoutViewModel = new FlyoutViewModel(TimeZoneInfo.Local, _culture);
+        // Seed with the configured locale; each envelope then re-syncs it (#48).
+        _flyoutViewModel = new FlyoutViewModel(TimeZoneInfo.Local, LiveTimeCatalog.ToCulture(_config.Locale));
         _flyout = new FlyoutWindow
         {
             DataContext = _flyoutViewModel,

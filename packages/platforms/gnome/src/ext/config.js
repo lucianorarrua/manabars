@@ -87,7 +87,7 @@ export function uiConfigBase(settings) {
     panelMode: settings.get_string("panel-mode"),
     orbWindow: settings.get_string("orb-window"),
     timeZone,
-    locale: "es",
+    locale: settings.get_string("locale"),
   };
 }
 

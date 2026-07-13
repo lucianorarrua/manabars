@@ -14,7 +14,9 @@ public sealed class FlyoutViewModel : ObservableObject
 {
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
     private readonly TimeZoneInfo _timeZone;
-    private readonly CultureInfo _culture;
+    // Seeded from the app's configured locale, then re-synced to each envelope's
+    // resolved locale so the live-tick strings always match the baked view (#48).
+    private CultureInfo _culture;
 
     private UsageSnapshot? _snapshot;
     private string _title = "MANABARS";
@@ -85,6 +87,9 @@ public sealed class FlyoutViewModel : ObservableObject
         var view = outcome.Envelope.View;
         var snapshot = outcome.Envelope.Snapshot;
         _snapshot = snapshot;
+        // Re-derive live-tick strings in the same locale the sidecar rendered the
+        // baked view with; a null (older sidecar) falls back to English (#48).
+        _culture = LiveTimeCatalog.ToCulture(outcome.Envelope.Locale);
 
         Title = string.IsNullOrEmpty(view.Popup.Title) ? "MANABARS" : view.Popup.Title;
         if (!string.IsNullOrEmpty(view.Popup.RefreshLabel))

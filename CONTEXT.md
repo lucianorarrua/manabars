@@ -98,8 +98,9 @@ Credits are not a special case: a credit balance is just a `UsageItem` with
   timestamps so each UI formats live countdowns itself. Native UIs render it
   verbatim and never recompute it.
 - **Sidecar envelope** — what the sidecar prints on stdout:
-  `{ version, snapshot, view }` — both the raw `UsageSnapshot` and the resolved
-  `ViewModel`.
+  `{ version, locale, snapshot, view }` — the raw `UsageSnapshot`, the resolved
+  `ViewModel`, and the `locale` it was rendered in (echoed from `--locale`,
+  English by default) so a client's live-tick strings match the baked view.
 
 ## Delivery
 
@@ -107,7 +108,7 @@ Credits are not a special case: a credit balance is just a `UsageItem` with
   renders the UI. GNOME imports the core as an ESM module; Windows/macOS run it
   as a **sidecar**.
 - **Sidecar** — the core + presenter compiled to a single executable that emits the
-  `{ version, snapshot, view }` envelope as JSON on each poll, then exits (not
+  `{ version, locale, snapshot, view }` envelope as JSON on each poll, then exits (not
   resident). Its invocation contract is a strict seam: config in via CLI flags +
   env, one JSON envelope out on stdout, logs on stderr, exit 0 = produced. See
   ADR 0004 and ADR 0007.

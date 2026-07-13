@@ -11,6 +11,15 @@ namespace ManaBars.Client;
 public sealed record SidecarEnvelope
 {
     public int Version { get; init; }
+
+    /// <summary>
+    /// The BCP-47 locale the <see cref="View"/> strings were rendered in (the sidecar's
+    /// resolved <c>--locale</c>, English by default). The resident UI re-derives its
+    /// live-tick strings in this same locale so baked and live text agree (spec #48).
+    /// Optional: an older sidecar omits it, and the client falls back to English.
+    /// </summary>
+    public string? Locale { get; init; }
+
     public UsageSnapshot? Snapshot { get; init; }
     public WidgetView? View { get; init; }
 }
