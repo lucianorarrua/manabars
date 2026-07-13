@@ -22,10 +22,11 @@ public static class LiveTime
     private const long ShortWindowSeconds = SecondsPerDay;
 
     /// <summary>
-    /// The bar's reset line. Short windows: "Reinicia en 3h 12m". Long windows:
-    /// "Reinicia mar 00:00 · 4d 9h" (weekday + 24h clock in <paramref name="timeZone"/>,
-    /// then the relative remainder). Returns <c>null</c> when the item never resets
-    /// or the timestamp is unparseable.
+    /// The bar's reset line. Short windows: "Resets in 3h 12m". Long windows:
+    /// "Resets Tue 00:00 · 4d 9h" (weekday + 24h clock in <paramref name="timeZone"/>,
+    /// then the relative remainder), localized via <paramref name="culture"/> (English
+    /// by default). Returns <c>null</c> when the item never resets or the timestamp is
+    /// unparseable.
     /// </summary>
     public static string? FormatReset(
         string? resetsAt,
