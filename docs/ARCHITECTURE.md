@@ -40,6 +40,10 @@ flowchart TB
     CORE --> APIS
 ```
 
+GNOME imports the shared packages in-process because it runs on JS (GJS); the
+others aren't JS, so they consume the same logic through the sidecar's JSON
+envelope.
+
 | Package | Path | What it does | Tests |
 |---------|------|--------------|-------|
 | **core** | `packages/core` | Reads CLI credentials, refreshes OAuth tokens, calls each provider's usage endpoint, normalizes the response into a `UsageSnapshot`, computes pace, owns the disk cache and staleness. Knows nothing about UI. | Vitest |
