@@ -1,102 +1,102 @@
-# Propuesta técnica — ManaBars
+# Technical proposal — ManaBars
 
-> Estado: **borrador de diseño** · No hay implementación todavía.
-> Última actualización: 2026-07-02
+> Status: **design draft** · No implementation yet.
+> Last updated: 2026-07-02
 
-## 1. Contexto y motivación
+## 1. Context and motivation
 
-Quiero ver, sin abrir el navegador, **cuánto llevo consumido de mis planes de IA** (Claude y
-Codex) directamente desde el escritorio, en tiempo real. Cada proveedor se representa como una
-**barra de maná** que se vacía a medida que consumo mi cupo.
+I want to see, without opening the browser, **how much I have consumed of my AI plans** (Claude and
+Codex) directly from the desktop, in real time. Each provider is represented as a
+**mana bar** that drains as I use up my quota.
 
-El proyecto de referencia, [wilfison/ai-usagebar](https://github.com/wilfison/ai-usagebar), lo
-resuelve como una extensión de GNOME Shell en GJS, pero **mezcla la lógica de negocio con la UI
-de GNOME**. `ManaBars` toma la misma idea y los mismos mecanismos de autenticación, pero con una
-arquitectura pensada para **reutilizar la lógica** en varios sistemas operativos manteniendo una
-**UI nativa y eficiente por plataforma**.
+The reference project, [wilfison/ai-usagebar](https://github.com/wilfison/ai-usagebar), solves it
+as a GNOME Shell extension in GJS, but **it mixes business logic with the GNOME UI**.
+`ManaBars` takes the same idea and the same authentication mechanisms, but with an
+architecture designed to **reuse the logic** across several operating systems while keeping a
+**native, efficient UI per platform**.
 
-## 2. Objetivos y no-objetivos
+## 2. Goals and non-goals
 
-**Objetivos**
-- Widget **eficiente**, pensado para estar **residente todo el día** (bajo consumo de RAM/CPU en idle).
-- **Core reutilizable** entre plataformas, con un contrato de datos estable.
-- **UI nativa por plataforma**, empezando por **GNOME 50 (Linux)** como MVP.
-- Soportar **Claude (Anthropic)** y **Codex (OpenAI)** usando las **credenciales OAuth locales**
-  que ya generan los CLIs oficiales (mismo mecanismo que `ai-usagebar`).
-- Herramienta **personal**, con foco en privacidad: las credenciales nunca salen de la máquina.
+**Goals**
+- An **efficient** widget, designed to be **resident all day long** (low RAM/CPU usage when idle).
+- **Reusable core** across platforms, with a stable data contract.
+- **Native UI per platform**, starting with **GNOME 50 (Linux)** as the MVP.
+- Support **Claude (Anthropic)** and **Codex (OpenAI)** using the **local OAuth credentials**
+  that the official CLIs already generate (the same mechanism as `ai-usagebar`).
+- A **personal** tool, with a focus on privacy: credentials never leave the machine.
 
-**No-objetivos (por ahora)**
-- No es un servicio en la nube ni tiene backend propio.
-- No implementa login propio: reutiliza credenciales ya existentes en disco.
-- No busca soportar todos los proveedores del repo de referencia; solo Claude y Codex.
-- No se reutilizan los mockups HTML actuales como código (ver §10).
+**Non-goals (for now)**
+- It is not a cloud service and has no backend of its own.
+- It does not implement its own login: it reuses credentials already present on disk.
+- It does not aim to support every provider from the reference repo; only Claude and Codex.
+- The current HTML mockups are not reused as code (see §10).
 
-## 3. Principios de diseño
+## 3. Design principles
 
-1. **El widget es residente → la eficiencia manda.** La parte que corre 24/7 debe ser lo más
-   liviana posible; el trabajo pesado (auth, red) es transitorio.
-2. **La reutilización viene de un contrato estable, no de compartir lenguaje.** Un core es
-   reutilizable si expone una interfaz clara (import en el mismo lenguaje, o JSON vía un proceso
-   sidecar), no por forzar el mismo stack en todo el proyecto.
-3. **Core puro, sin dependencias de plataforma.** Todo lo que toca el sistema entra por puertos
-   (interfaces) que cada plataforma implementa con su tecnología nativa (arquitectura hexagonal).
-4. **UI nativa por plataforma.** Cada SO usa su toolkit más eficiente e idiomático.
-5. **Seguridad por diseño.** Solo el core toca las credenciales y los tokens; las UIs solo ven
-   datos de uso ya normalizados.
+1. **The widget is resident → efficiency rules.** The part that runs 24/7 must be as
+   lightweight as possible; the heavy work (auth, network) is transient.
+2. **Reuse comes from a stable contract, not from sharing a language.** A core is
+   reusable if it exposes a clear interface (import in the same language, or JSON via a sidecar
+   process), not by forcing the same stack across the whole project.
+3. **Pure core, with no platform dependencies.** Everything that touches the system goes through
+   ports (interfaces) that each platform implements with its native technology (hexagonal architecture).
+4. **Native UI per platform.** Each OS uses its most efficient and idiomatic toolkit.
+5. **Security by design.** Only the core touches credentials and tokens; the UIs only see
+   already-normalized usage data.
 
-## 4. La decisión de arquitectura y su porqué
+## 4. The architecture decision and its rationale
 
-### 4.1. La restricción que ordena todo
+### 4.1. The constraint that orders everything
 
-Una **extensión de GNOME Shell 50 se escribe obligatoriamente en GJS** (JavaScript dentro del
-proceso de GNOME Shell). No se puede embeber Electron/Tauri/Node en el panel de GNOME. Además,
-extensions.gnome.org **rechaza binarios precompilados**.
+A **GNOME Shell 50 extension must be written in GJS** (JavaScript inside the
+GNOME Shell process). You cannot embed Electron/Tauri/Node in the GNOME panel. Moreover,
+extensions.gnome.org **rejects precompiled binaries**.
 
-**Consecuencia:** el lenguaje que GNOME consume de forma nativa y sin fricción es **JavaScript**.
-Por eso el core se escribe en **TypeScript** (compilado a ESM): GNOME lo importa directo, sin
-binarios; y para las apps nativas de Windows/macOS se compila ese mismo core a un **ejecutable
-sidecar** que emite JSON.
+**Consequence:** the language GNOME consumes natively and frictionlessly is **JavaScript**.
+That is why the core is written in **TypeScript** (compiled to ESM): GNOME imports it directly, with no
+binaries; and for the native Windows/macOS apps, that same core is compiled to a **sidecar
+executable** that emits JSON.
 
-> Si GNOME no estuviera en juego, Rust sería un core ideal. Pero como el widget nativo de GNOME
-> es JS, TypeScript es el punto óptimo. La performance no es un problema: el core solo lee un
-> JSON local y le pega a un par de endpoints.
+> If GNOME were not in play, Rust would be an ideal core. But since the GNOME native widget
+> is JS, TypeScript is the sweet spot. Performance is not a problem: the core only reads a
+> local JSON and hits a couple of endpoints.
 
-### 4.2. Doble exposición del core
+### 4.2. Dual exposure of the core
 
 ```
-                    @manabars/core  (TypeScript · lógica pura + puertos)
+                    @manabars/core  (TypeScript · pure logic + ports)
                     oauth · providers · UsageSnapshot
                    ┌──────────────┴───────────────┐
-        import ESM │                               │ compilado a binario único
-        (nativo)   ▼                               ▼  (sidecar → emite JSON)
+        import ESM │                               │ compiled to a single binary
+        (native)   ▼                               ▼  (sidecar → emits JSON)
               GNOME (GJS)                  ┌────────┴────────┐
               St + libadwaita        Windows (WPF/C#)    macOS (SwiftUI)
-              importa el core         spawnea el binario   spawnea el binario
+              imports the core        spawns the binary   spawns the binary
 ```
 
-- **GNOME** importa el core como módulo ESM (sin binario → apto para extensions.gnome.org).
-- **Windows/macOS** ejecutan el core como **sidecar** (compilado con `bun build --compile` o
-  `deno compile`) y consumen el `UsageSnapshot` como JSON. El sidecar **no está residente**: se
-  ejecuta en cada *poll* y termina, por lo que su peso es despreciable.
+- **GNOME** imports the core as an ESM module (no binary → suitable for extensions.gnome.org).
+- **Windows/macOS** run the core as a **sidecar** (compiled with `bun build --compile` or
+  `deno compile`) and consume the `UsageSnapshot` as JSON. The sidecar **is not resident**: it
+  runs on each *poll* and exits, so its footprint is negligible.
 
-### 4.3. Puertos (lo que el core necesita del sistema)
+### 4.3. Ports (what the core needs from the system)
 
-| Puerto | Para qué | GNOME (GJS) | Win/Mac (sidecar) |
+| Port | Purpose | GNOME (GJS) | Win/Mac (sidecar) |
 |---|---|---|---|
-| `FileSystem` | leer/reescribir credenciales | `Gio.File` | `node:fs`/runtime del sidecar |
-| `HttpClient` | GET a endpoints de uso con Bearer | `libsoup` (Soup) | `fetch`/runtime del sidecar |
-| `Clock`/`Scheduler` | polling + expiración de token | `GLib.timeout_add` | timers del runtime |
-| `SettingsStore` | config (rutas, intervalo, proveedores) | `GSettings`/gschema | archivo/registro nativo |
-| `CacheStore` | último snapshot bueno por proveedor (fallback + staleness) | `Gio`/archivo | archivo en cache dir |
-| `Logger` | logs sin filtrar tokens | `console`/journal | stderr |
+| `FileSystem` | read/rewrite credentials | `Gio.File` | `node:fs`/sidecar runtime |
+| `HttpClient` | GET to usage endpoints with Bearer | `libsoup` (Soup) | `fetch`/sidecar runtime |
+| `Clock`/`Scheduler` | polling + token expiration | `GLib.timeout_add` | runtime timers |
+| `SettingsStore` | config (paths, interval, providers) | `GSettings`/gschema | native file/registry |
+| `CacheStore` | last good snapshot per provider (fallback + staleness) | `Gio`/file | file in cache dir |
+| `Logger` | logs without leaking tokens | `console`/journal | stderr |
 
-## 5. El contrato: `UsageSnapshot`
+## 5. The contract: `UsageSnapshot`
 
-Es **el modelo normalizado que todas las UIs pintan** y lo único que el core expone hacia afuera.
-En vez de campos fijos por ventana (`session`/`weekly`/…), es una **lista genérica de items**
-(`kind` abierto): cada proveedor completa los items que tiene, y la UI renderiza solo lo presente.
-Cada `UsageItem` es **una barra de maná**. Una sola interfaz cubre tanto porcentajes como cantidades
-(créditos, mensajes) vía `display` + `used/limit/unit`.
+It is **the normalized model that all UIs render** and the only thing the core exposes outward.
+Instead of fixed fields per window (`session`/`weekly`/…), it is a **generic list of items**
+(`kind` open): each provider fills in the items it has, and the UI renders only what is present.
+Each `UsageItem` is **one mana bar**. A single interface covers both percentages and amounts
+(credits, messages) via `display` + `used/limit/unit`.
 
 ```ts
 type Pace = {
@@ -111,14 +111,14 @@ type UsageItem = {
   model?: string | null    // "claude-sonnet-4-5"; null = aggregate
   scope?: string | null    // "code-review"; null = general
   display: 'percent' | 'amount'
-  usedPct: number | null   // 0–100, llena la barra; null solo para items sin tope
-  used?: number | null     // cantidad consumida (display: "amount")
-  limit?: number | null    // tope; null = sin tope
+  usedPct: number | null   // 0–100, fills the bar; null only for items without a cap
+  used?: number | null     // amount consumed (display: "amount")
+  limit?: number | null    // cap; null = no cap
   unit?: string | null     // "USD" | "credits" | "messages" | ...
   resetsAt: string | null  // ISO 8601
-  windowSeconds?: number | null // duración de la ventana; null si el item no tiene ventana
+  windowSeconds?: number | null // window duration; null if the item has no window
   status: 'ok' | 'warn' | 'exhausted'
-  pace?: Pace | null        // calculado por el core
+  pace?: Pace | null        // computed by the core
 }
 
 type ProviderUsage = {
@@ -126,152 +126,152 @@ type ProviderUsage = {
   label: string            // "Claude", "Codex"
   plan: string | null      // "Pro 5x", "ChatGPT Plus"
   items: UsageItem[]
-  status: 'ok' | 'warn' | 'exhausted' | 'error'  // roll-up: peor item, o "error"
-  stale: boolean           // items son cache de fallback (último fetch falló)
-  fetchedAt: string        // ISO 8601; cuándo se trajeron realmente los items
+  status: 'ok' | 'warn' | 'exhausted' | 'error'  // roll-up: worst item, or "error"
+  stale: boolean           // items are fallback cache (last fetch failed)
+  fetchedAt: string        // ISO 8601; when the items were actually fetched
   error?: string | null
 }
 
 type UsageSnapshot = {
-  version: number          // versión de contrato para los consumidores JSON (sidecar)
+  version: number          // contract version for JSON consumers (sidecar)
   generatedAt: string      // ISO 8601
   providers: ProviderUsage[]
 }
 ```
 
-> Contrato **fijado**. El porqué, el glosario campo por campo y las decisiones que lo moldearon
-> están en [`CONTEXT.md`](CONTEXT.md) y en los ADRs
+> Contract **frozen**. The rationale, the field-by-field glossary, and the decisions that shaped it
+> are in [`CONTEXT.md`](CONTEXT.md) and in the ADRs
 > [`0001`](docs/adr/0001-usage-snapshot-contract.md),
-> [`0003`](docs/adr/0003-core-owned-cache-and-staleness.md) y
+> [`0003`](docs/adr/0003-core-owned-cache-and-staleness.md) and
 > [`0005`](docs/adr/0005-core-public-api.md).
 
-## 6. Autenticación
+## 6. Authentication
 
-El core **no** implementa login: reutiliza credenciales ya presentes en disco y las refresca
-cuando expiran.
+The core does **not** implement login: it reuses credentials already present on disk and refreshes
+them when they expire.
 
-| Proveedor | Fuente | Notas |
+| Provider | Source | Notes |
 |---|---|---|
-| **Claude (Anthropic)** | `~/.claude/.credentials.json` | Credenciales OAuth. Se refresca el access token expirado (decodificando `exp` del JWT) y se reescribe el archivo. Ruta configurable. |
-| **Codex (OpenAI)** | `~/.codex/auth.json` | Credenciales OAuth del CLI de Codex (backend de ChatGPT). Refresh proactivo y reescritura del archivo. Ruta configurable. |
+| **Claude (Anthropic)** | `~/.claude/.credentials.json` | OAuth credentials. The expired access token is refreshed (decoding the JWT's `exp`) and the file is rewritten. Configurable path. |
+| **Codex (OpenAI)** | `~/.codex/auth.json` | OAuth credentials from the Codex CLI (ChatGPT backend). Proactive refresh and file rewrite. Configurable path. |
 
-> **Write-back:** al refrescar, el core reescribe el token en el mismo archivo del CLI
-> (escritura atómica), manteniéndolo como fuente única para no romper el login del CLI oficial.
-> Detalle y riesgos en [ADR 0002](docs/adr/0002-credential-write-back.md).
-> Los endpoints de uso son **no documentados y de primera parte** (ver
+> **Write-back:** on refresh, the core rewrites the token in the CLI's own file
+> (atomic write), keeping it as the single source so as not to break the official CLI's login.
+> Detail and risks in [ADR 0002](docs/adr/0002-credential-write-back.md).
+> The usage endpoints are **undocumented and first-party** (see
 > [ADR 0006](docs/adr/0006-undocumented-first-party-endpoints.md)).
 
-- Las credenciales **nunca** se copian, loguean ni transmiten a ningún lado salvo al endpoint de
-  uso del propio proveedor (HTTPS).
-- **Solo el proceso del core** toca credenciales y tokens; las UIs reciben únicamente el
+- Credentials are **never** copied, logged, or transmitted anywhere except to the provider's own
+  usage endpoint (HTTPS).
+- **Only the core process** touches credentials and tokens; the UIs receive only the
   `UsageSnapshot`.
-- Sin telemetría ni analytics de terceros.
+- No third-party telemetry or analytics.
 
-## 7. Stack por plataforma
+## 7. Stack per platform
 
-| Plataforma | UI (nativa/eficiente) | Consumo del core | Empaquetado |
+| Platform | UI (native/efficient) | Core consumption | Packaging |
 |---|---|---|---|
-| **GNOME 50** *(MVP)* | GJS + **St/Clutter** (panel) + **GTK4/libadwaita** (preferencias) | **import ESM** directo | `gnome-extensions pack` → `.zip` en `~/.local/share/gnome-shell/extensions` (o e.g.o) |
-| **macOS** | **SwiftUI** `MenuBarExtra` (menubar) | **sidecar** (spawnea binario, lee JSON) | `.app`/`.dmg` (uso personal: firma ad-hoc) |
-| **Windows 11** | **WPF (.NET) + WPF-UI (Fluent) + H.NotifyIcon** | **sidecar** (spawnea binario, lee JSON) | `.msi`/`.exe`, self-contained/trimmed, autostart en bandeja |
+| **GNOME 50** *(MVP)* | GJS + **St/Clutter** (panel) + **GTK4/libadwaita** (preferences) | direct **ESM import** | `gnome-extensions pack` → `.zip` in `~/.local/share/gnome-shell/extensions` (or e.g.o) |
+| **macOS** | **SwiftUI** `MenuBarExtra` (menubar) | **sidecar** (spawns binary, reads JSON) | `.app`/`.dmg` (personal use: ad-hoc signing) |
+| **Windows 11** | **WPF (.NET) + WPF-UI (Fluent) + H.NotifyIcon** | **sidecar** (spawns binary, reads JSON) | `.msi`/`.exe`, self-contained/trimmed, autostart in the tray |
 
-### 7.1. ¿Por qué WPF y no WinUI 3 en Windows?
+### 7.1. Why WPF and not WinUI 3 on Windows?
 
-Para un widget de bandeja residente, **WinUI 3 es lo "moderno/estratégico" pero no lo más
-eficiente**: no tiene tray nativo (obliga a `H.NotifyIcon`), depende del runtime Windows App SDK,
-empaqueta con MSIX y tiene mayor startup/RAM en idle. **WPF + WPF-UI** da look Fluent de Win11 con
-mucha mejor eficiencia y productividad. Alternativas: **WinForms** (el `NotifyIcon` más liviano en
-C#, pero look pobre) o **Rust `tray-icon`** (mínimo footprint absoluto, sin runtime .NET) si algún
-día la eficiencia pesara más que la velocidad de desarrollo.
+For a resident tray widget, **WinUI 3 is the "modern/strategic" choice but not the most
+efficient**: it has no native tray (forcing `H.NotifyIcon`), depends on the Windows App SDK runtime,
+packages with MSIX, and has higher startup/RAM when idle. **WPF + WPF-UI** gives the Win11 Fluent
+look with much better efficiency and productivity. Alternatives: **WinForms** (the lightest
+`NotifyIcon` in C#, but a poor look) or **Rust `tray-icon`** (the minimal absolute footprint, no .NET
+runtime) if one day efficiency were to matter more than development speed.
 
-## 8. Alternativas consideradas
+## 8. Alternatives considered
 
-| Opción | Reuso | Nativez/eficiencia | Trabajo | Decisión |
+| Option | Reuse | Nativeness/efficiency | Effort | Decision |
 |---|---|---|---|---|
-| **A. Core TS + UI nativa por SO** | Core sí; UI no | ★★★ (unidades–decenas de MB) | Alto: 3 UIs en 3 lenguajes | **Elegida** |
-| **B. Core Rust (sidecar) + UI nativa** | Core sí; UI no | ★★★ + core más chico | Muy alto: Rust y 3 UIs; GNOME debe bundlear binario (rompe e.g.o) | Descartada: complejidad sin beneficio real (el core no es CPU-bound) |
-| **C. Core TS + Tauri en Win/Mac** | Core **y** UI (Win=Mac) | ★★ (webview ~40–80 MB) | Bajo: un lenguaje | **Fallback** si mantener 3 UIs resulta demasiado |
-| Electron en Win/Mac | Core y UI | ★ (~120–150 MB idle) | Bajo | Descartada: demasiado pesado para un widget residente |
+| **A. TS core + native UI per OS** | Core yes; UI no | ★★★ (units–tens of MB) | High: 3 UIs in 3 languages | **Chosen** |
+| **B. Rust core (sidecar) + native UI** | Core yes; UI no | ★★★ + smaller core | Very high: Rust and 3 UIs; GNOME must bundle a binary (breaks e.g.o) | Discarded: complexity with no real benefit (the core is not CPU-bound) |
+| **C. TS core + Tauri on Win/Mac** | Core **and** UI (Win=Mac) | ★★ (webview ~40–80 MB) | Low: one language | **Fallback** if maintaining 3 UIs turns out to be too much |
+| Electron on Win/Mac | Core and UI | ★ (~120–150 MB idle) | Low | Discarded: too heavy for a resident widget |
 
-> La UI está **desacoplada del core**, así que pasar de A a C (o mezclar) no afecta el diseño del
-> core. Esa es justamente la gracia del contrato `UsageSnapshot`.
+> The UI is **decoupled from the core**, so switching from A to C (or mixing) does not affect the
+> design of the core. That is precisely the point of the `UsageSnapshot` contract.
 
-## 9. Consideraciones de eficiencia
+## 9. Efficiency considerations
 
-Como el widget está residente 24/7, lo que importa es la **RAM en idle** de la parte residente:
+Since the widget is resident 24/7, what matters is the **idle RAM** of the resident part:
 
-- Nativo (SwiftUI menubar / WPF / panel GJS): **unidades a decenas de MB**.
-- Tauri (webview del SO): ~40–80 MB.
-- Electron: ~120–150 MB → descartado.
-- **Sidecar del core**: no residente; se ejecuta en cada *poll* (cada N minutos) y termina → peso
-  transitorio y despreciable.
-- Polling perezoso: refrescar con más frecuencia solo el proveedor visible/activo; los demás usan
-  cache (igual que hace `ai-usagebar`).
+- Native (SwiftUI menubar / WPF / GJS panel): **units to tens of MB**.
+- Tauri (OS webview): ~40–80 MB.
+- Electron: ~120–150 MB → discarded.
+- **Core sidecar**: not resident; it runs on each *poll* (every N minutes) and exits → transient
+  and negligible footprint.
+- Lazy polling: refresh more frequently only the visible/active provider; the rest use
+  cache (just as `ai-usagebar` does).
 
-## 10. Los mockups actuales
+## 10. The current mockups
 
-Existen `packages/platforms/<os>/design/mockup.html` para cada plataforma. Son **solo referencia
-visual** (layout, jerarquía, estados de las barras, textos como *"42% · 3h12m"* o *"por encima del
-ritmo · +11%"*). **Tienen deuda técnica y NO se reutilizan como código**: cada UI se reconstruye
-desde cero respetando el diseño que definen.
+There are `packages/platforms/<os>/design/mockup.html` for each platform. They are **visual
+reference only** (layout, hierarchy, bar states, texts like *"42% · 3h12m"* or *"por encima del
+ritmo · +11%"*). **They carry technical debt and are NOT reused as code**: each UI is rebuilt
+from scratch respecting the design they define.
 
-## 11. Estructura del monorepo
+## 11. Monorepo structure
 
 ```
 manabars/
-├── proposal.md              # este documento
+├── proposal.md              # this document
 ├── packages/
-│   ├── core/                # TS puro + puertos (0 deps de plataforma)
+│   ├── core/                # pure TS + ports (0 platform deps)
 │   │   └── src/
-│   │       ├── oauth/       # anthropic · openai · jwt (leer/refrescar/reescribir)
+│   │       ├── oauth/       # anthropic · openai · jwt (read/refresh/rewrite)
 │   │       └── providers/   # adapter · fetch · parser → UsageSnapshot
 │   └── platforms/
-│       ├── gnome/           # extensión GJS (St + libadwaita) — MVP
-│       │   └── design/      # mockup.html (referencia)
-│       ├── windows/         # app WPF/C# + sidecar del core
+│       ├── gnome/           # GJS extension (St + libadwaita) — MVP
+│       │   └── design/      # mockup.html (reference)
+│       ├── windows/         # WPF/C# app + core sidecar
 │       │   └── design/
-│       └── macos/           # app SwiftUI + sidecar del core
+│       └── macos/           # SwiftUI app + core sidecar
 │           └── design/
 └── docs/
 ```
 
-**Tooling previsto:** pnpm workspaces + TypeScript project references; build del core con
-`tsc`/`esbuild` (ESM) y `bun build --compile`/`deno compile` (sidecar); **Vitest** para tests del
-core (lógica pura, altamente testeable, con puertos mockeados); GitHub Actions con matriz
-(`ubuntu` → zip GNOME, `windows-latest` → msi, `macos-latest` → dmg).
+**Planned tooling:** pnpm workspaces + TypeScript project references; core build with
+`tsc`/`esbuild` (ESM) and `bun build --compile`/`deno compile` (sidecar); **Vitest** for core tests
+(pure logic, highly testable, with mocked ports); GitHub Actions with a matrix
+(`ubuntu` → GNOME zip, `windows-latest` → msi, `macos-latest` → dmg).
 
-## 12. Roadmap por fases
+## 12. Phased roadmap
 
-1. **Contrato + core (Claude, Codex)**
-   - [ ] Congelar `UsageSnapshot` contra los mockups.
-   - [ ] `oauth`: leer, decodificar `exp`, refrescar y reescribir credenciales.
-   - [ ] `providers`: fetch + parser → snapshot normalizado.
-   - [ ] Tests del core con puertos mockeados.
-2. **MVP GNOME 50**
-   - [ ] Adaptadores GJS (Gio/Soup/GLib/GSettings) + import del core.
-   - [ ] Panel en St + preferencias en libadwaita, siguiendo el mockup.
-   - [ ] Empaquetado `.zip`.
+1. **Contract + core (Claude, Codex)**
+   - [ ] Freeze `UsageSnapshot` against the mockups.
+   - [ ] `oauth`: read, decode `exp`, refresh and rewrite credentials.
+   - [ ] `providers`: fetch + parser → normalized snapshot.
+   - [ ] Core tests with mocked ports.
+2. **GNOME 50 MVP**
+   - [ ] GJS adapters (Gio/Soup/GLib/GSettings) + core import.
+   - [ ] Panel in St + preferences in libadwaita, following the mockup.
+   - [ ] `.zip` packaging.
 3. **Windows 11**
-   - [ ] Compilar el core como sidecar.
-   - [ ] UI WPF + WPF-UI + H.NotifyIcon consumiendo el sidecar.
+   - [ ] Compile the core as a sidecar.
+   - [ ] WPF + WPF-UI + H.NotifyIcon UI consuming the sidecar.
    - [ ] `.msi` + autostart.
 4. **macOS**
-   - [ ] UI SwiftUI `MenuBarExtra` consumiendo el sidecar.
+   - [ ] SwiftUI `MenuBarExtra` UI consuming the sidecar.
    - [ ] `.dmg`.
 
-## 13. Preguntas abiertas
+## 13. Open questions
 
-- ~~Endpoints y forma exacta de la respuesta de cada proveedor~~ → **resueltos** (investigación
-  de `ai-usagebar`): Claude `GET /api/oauth/usage` + header beta; OpenAI
+- ~~Endpoints and the exact response shape of each provider~~ → **resolved** (research
+  from `ai-usagebar`): Claude `GET /api/oauth/usage` + beta header; OpenAI
   `chatgpt.com/backend-api/wham/usage`.
-- ~~Formato de `resetAt` y cálculo del *pace*~~ → **resueltos**: ISO 8601; pace stateless
-  (usado vs. fracción de ventana transcurrida, tolerancia ±5%).
-- ~~Mecanismo de config del sidecar~~ → **resuelto**: flags CLI + env, JSON por stdout
-  (ver [ADR 0004](docs/adr/0004-platform-delivery.md)).
-- **Abierto:** firma/notarización en macOS y Windows si se distribuyera más allá de uso
-  personal (fuera del MVP GNOME).
+- ~~`resetAt` format and *pace* calculation~~ → **resolved**: ISO 8601; stateless pace
+  (used vs. fraction of the window elapsed, ±5% tolerance).
+- ~~Sidecar config mechanism~~ → **resolved**: CLI flags + env, JSON on stdout
+  (see [ADR 0004](docs/adr/0004-platform-delivery.md)).
+- **Open:** signing/notarization on macOS and Windows if it were distributed beyond personal
+  use (outside the GNOME MVP).
 
-## Créditos
+## Credits
 
-Basado en la idea y los mecanismos de autenticación de
+Based on the idea and authentication mechanisms of
 [wilfison/ai-usagebar](https://github.com/wilfison/ai-usagebar).

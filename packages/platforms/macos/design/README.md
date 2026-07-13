@@ -1,9 +1,9 @@
-# Diseño de referencia — macOS
+# Reference design — macOS
 
-`mockup.html` es el **diseño aprobado** de la UI de manabars para macOS.
+`mockup.html` is the **approved design** of the manabars UI for macOS.
 
-> ⚠️ Este mockup es la fuente de verdad visual. La implementación de esta plataforma
-> **debe respetar** este diseño (layout, jerarquía, estados de las barras de maná,
-> colores y comportamiento). Cualquier desvío debe consensuarse antes.
+> ⚠️ This mockup is the visual source of truth. This platform's implementation
+> **must respect** this design (layout, hierarchy, mana-bar states, colors and
+> behavior). Any deviation must be agreed on beforehand.
 
-Es un HTML autocontenido: ábrelo directamente en el navegador para previsualizarlo.
+It is a self-contained HTML file: open it directly in the browser to preview it.
