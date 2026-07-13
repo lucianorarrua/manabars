@@ -16,6 +16,7 @@ import {
   severityFromStatus,
   windowHint,
 } from "./format.js";
+import { DEFAULT_LOCALE, type Messages, catalogFor } from "./messages.js";
 import type {
   BarView,
   OrbView,
@@ -27,21 +28,13 @@ import type {
 } from "./types.js";
 
 const DEFAULT_TIME_ZONE = "UTC";
-const DEFAULT_LOCALE = "es";
-
-/** Static Spanish chrome, matching design/mockup.html. */
-const TEXT = {
-  title: "MANABARS",
-  refresh: "Actualizar todo",
-  prefs: "Preferencias",
-  stale: "· datos viejos",
-  errorFallback: "Error",
-} as const;
 
 export function presentWidget(snapshot: UsageSnapshot, config: UiConfig): WidgetView {
   const timeZone = config.timeZone ?? DEFAULT_TIME_ZONE;
+  // `catalogFor` applies the English default when no locale is configured (#46).
+  const messages = catalogFor(config.locale);
   const locale = config.locale ?? DEFAULT_LOCALE;
-  const ctx = { now: config.now, timeZone, locale };
+  const ctx = { now: config.now, timeZone, locale, messages };
 
   const providers = snapshot.providers.map((p) => presentProvider(p, ctx, config.orbWindow));
   const orb = presentOrb(snapshot, config);
@@ -49,7 +42,7 @@ export function presentWidget(snapshot: UsageSnapshot, config: UiConfig): Widget
   return {
     orb,
     panelText: presentPanelText(orb, snapshot, config, ctx),
-    popup: presentPopup(snapshot, providers, config.now),
+    popup: presentPopup(snapshot, providers, config.now, messages),
   };
 }
 
@@ -57,19 +50,21 @@ interface FormatCtx {
   now: Date;
   timeZone: string;
   locale: string;
+  messages: Messages;
 }
 
 function presentPopup(
   snapshot: UsageSnapshot,
   providers: ProviderView[],
   now: Date,
+  messages: Messages,
 ): PopupView {
   const oldest = oldestFetchedAt(snapshot.providers);
   return {
-    title: TEXT.title,
-    freshnessText: freshnessText(oldest, now),
-    refreshLabel: TEXT.refresh,
-    prefsLabel: TEXT.prefs,
+    title: messages.title,
+    freshnessText: freshnessText(oldest, now, messages),
+    refreshLabel: messages.refresh,
+    prefsLabel: messages.prefs,
     providers,
   };
 }
@@ -119,8 +114,8 @@ function presentProvider(
     summaryColor: summary.color,
     plan: provider.plan,
     stale: provider.stale,
-    staleText: provider.stale ? TEXT.stale : null,
-    errorText: errored ? provider.error ?? TEXT.errorFallback : null,
+    staleText: provider.stale ? ctx.messages.stale : null,
+    errorText: errored ? provider.error ?? ctx.messages.errorFallback : null,
     bars: provider.items.map((item) => presentBar(item, ctx)),
   };
 }
@@ -147,16 +142,22 @@ function presentBar(item: UsageItem, ctx: FormatCtx): BarView {
     fillPct: fillFor(item),
     color: severityFromStatus(item.status),
     readout: isAmount
-      ? remainingAmountReadout({ used: item.used, limit: item.limit, unit: item.unit })
-      : percentReadout(item.usedPct),
+      ? remainingAmountReadout({
+          used: item.used,
+          limit: item.limit,
+          unit: item.unit,
+          messages: ctx.messages,
+        })
+      : percentReadout(item.usedPct, ctx.messages),
     resetText: resetText({
       resetsAt: item.resetsAt,
       windowSeconds: item.windowSeconds,
       now: ctx.now,
       timeZone: ctx.timeZone,
       locale: ctx.locale,
+      messages: ctx.messages,
     }),
-    windowHint: windowHint(item.windowSeconds),
+    windowHint: windowHint(item.windowSeconds, ctx.messages),
   };
 }
 
@@ -172,8 +173,8 @@ function fillFor(item: UsageItem): number | null {
   return item.usedPct != null ? clampPct(100 - item.usedPct) : null;
 }
 
-function percentReadout(usedPct: number | null): string {
-  return usedPct != null ? `${clampPct(100 - usedPct)}%` : "Sin límite";
+function percentReadout(usedPct: number | null, messages: Messages): string {
+  return usedPct != null ? `${clampPct(100 - usedPct)}%` : messages.unlimited;
 }
 
 /**

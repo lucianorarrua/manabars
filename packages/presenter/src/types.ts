@@ -107,6 +107,9 @@ export interface UiConfig {
   now: Date;
   /** IANA zone for absolute reset times; defaults to "UTC". */
   timeZone?: string;
-  /** BCP-47 locale for weekday names; defaults to "es". */
+  /**
+   * BCP-47 locale driving both the message catalog and `Intl` weekday/clock
+   * formatting; defaults to English (`en`) when absent (#46).
+   */
   locale?: string;
 }

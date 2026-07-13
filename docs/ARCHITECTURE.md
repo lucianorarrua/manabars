@@ -47,7 +47,7 @@ envelope.
 | Package | Path | What it does | Tests |
 |---------|------|--------------|-------|
 | **core** | `packages/core` | Reads CLI credentials, refreshes OAuth tokens, calls each provider's usage endpoint, normalizes the response into a `UsageSnapshot`, computes pace, owns the disk cache and staleness. Knows nothing about UI. | Vitest |
-| **presenter** | `packages/presenter` | Pure display logic: maps `(UsageSnapshot, uiConfig) → ViewModel` — severity tiers, fill percents, labels, which items to show. Data, not widgets. | Vitest |
+| **presenter** | `packages/presenter` | Pure display logic: maps `(UsageSnapshot, uiConfig) → ViewModel` — severity tiers, fill percents, labels, which items to show. Owns a typed `en`/`es` message catalog (`messages.ts`) keyed by `uiConfig.locale`, English by default. Data, not widgets. | Vitest |
 | **sidecar** | `packages/sidecar` | core + presenter compiled into one executable (`bun build --compile`). Runs once per poll: prints the `{ version, snapshot, view }` envelope on stdout and exits. This is how non-JS platforms consume the shared logic. | Vitest |
 | **GNOME** | `packages/platforms/gnome` | GNOME Shell 50 extension (GJS). Imports core + presenter directly as ESM (bundled with esbuild) and renders the `ViewModel`. | visual, vs. `design/mockup.html` |
 | **Windows** | `packages/platforms/windows` | `ManaBars.Client` (C#/net8.0, cross-platform): spawns the sidecar, parses the envelope, formats live countdowns. `ManaBars.App` (WPF, Windows-only): tray orb + flyout + settings. | xUnit (client) / visual (app) |

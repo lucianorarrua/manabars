@@ -376,6 +376,45 @@ describe("presenter — popup chrome strings are presenter-owned (#11)", () => {
   });
 });
 
+describe("presenter — content strings honor the locale, English by default (#46)", () => {
+  const snap = snapshot([
+    provider({
+      provider: "anthropic",
+      items: [
+        percentItem({
+          id: "s",
+          kind: "session",
+          usedPct: 10,
+          resetsAt: "2026-07-09T17:12:00Z",
+          windowSeconds: 5 * 3600,
+        }),
+      ],
+    }),
+  ]);
+
+  it("locale es reproduces the mockup strings exactly", () => {
+    const view = presentWidget(snap, uiConfig({ locale: "es" }));
+    expect(view.popup.refreshLabel).toBe("Actualizar todo");
+    expect(view.popup.prefsLabel).toBe("Preferencias");
+    expect(view.popup.providers[0]!.bars[0]!.resetText).toBe("Reinicia en 3h 12m");
+    expect(view.popup.providers[0]!.bars[0]!.windowHint).toBe("ventana 5h");
+  });
+
+  it("locale en renders the English catalog", () => {
+    const view = presentWidget(snap, uiConfig({ locale: "en" }));
+    expect(view.popup.refreshLabel).toBe("Refresh all");
+    expect(view.popup.prefsLabel).toBe("Preferences");
+    expect(view.popup.providers[0]!.bars[0]!.resetText).toBe("Resets in 3h 12m");
+    expect(view.popup.providers[0]!.bars[0]!.windowHint).toBe("window 5h");
+  });
+
+  it("no locale configured falls back to English (the flipped default)", () => {
+    const view = presentWidget(snap, uiConfig({ locale: undefined }));
+    expect(view.popup.refreshLabel).toBe("Refresh all");
+    expect(view.popup.providers[0]!.bars[0]!.resetText).toBe("Resets in 3h 12m");
+  });
+});
+
 describe("presenter — empty snapshot is safe", () => {
   it("no providers → neutral orb and empty popup", () => {
     const view = presentWidget(snapshot([]), uiConfig());
