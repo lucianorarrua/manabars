@@ -4,13 +4,15 @@ namespace ManaBars.Client;
 
 /// <summary>
 /// Live, time-relative text formatted in the UI from the snapshot's raw
-/// timestamps. The non-resident sidecar can't keep "Reinicia en 2h 27m" /
-/// "act. hace 4m" current, so a resident UI re-derives them each tick (ADR 0007).
+/// timestamps. The non-resident sidecar can't keep "Resets in 2h 27m" /
+/// "upd. 4m ago" current, so a resident UI re-derives them each tick (ADR 0007).
 ///
 /// These reproduce the shared presenter's <c>format.ts</c> exactly — same rounding,
-/// same short-vs-long-window split, same Spanish strings that match the mockup —
-/// so the C# UI reads identically to GNOME. The static parts (readouts, severity,
-/// window hints) stay in <see cref="WidgetView"/> and are rendered verbatim.
+/// same short-vs-long-window split — and pull their literals from
+/// <see cref="LiveTimeCatalog"/>, the C# mirror of the presenter's message catalog
+/// (English by default, spec #46/#47), so the C# UI reads identically to GNOME for
+/// the same locale. The static parts (readouts, severity, window hints) stay in
+/// <see cref="WidgetView"/> and are rendered verbatim.
 /// </summary>
 public static class LiveTime
 {
@@ -20,10 +22,11 @@ public static class LiveTime
     private const long ShortWindowSeconds = SecondsPerDay;
 
     /// <summary>
-    /// The bar's reset line. Short windows: "Reinicia en 3h 12m". Long windows:
-    /// "Reinicia mar 00:00 · 4d 9h" (weekday + 24h clock in <paramref name="timeZone"/>,
-    /// then the relative remainder). Returns <c>null</c> when the item never resets
-    /// or the timestamp is unparseable.
+    /// The bar's reset line. Short windows: "Resets in 3h 12m". Long windows:
+    /// "Resets Tue 00:00 · 4d 9h" (weekday + 24h clock in <paramref name="timeZone"/>,
+    /// then the relative remainder), localized via <paramref name="culture"/> (English
+    /// by default). Returns <c>null</c> when the item never resets or the timestamp is
+    /// unparseable.
     /// </summary>
     public static string? FormatReset(
         string? resetsAt,
@@ -37,37 +40,51 @@ public static class LiveTime
             return null;
         }
 
+        var messages = LiveTimeCatalog.Get(culture);
         var remainingMs = (reset - now).TotalMilliseconds;
         var isLong = windowSeconds is { } w && w > ShortWindowSeconds;
 
         if (!isLong)
         {
-            return $"Reinicia en {FormatHoursMinutes(remainingMs)}";
+            return LiveTimeCatalog.Fill(
+                messages.ResetIn,
+                new Dictionary<string, string> { ["rel"] = FormatHoursMinutes(remainingMs) });
         }
 
         var local = TimeZoneInfo.ConvertTime(reset, timeZone);
         var weekday = FormatWeekday(local, culture);
         // Weekday and clock both honor the locale, matching format.ts's Intl clock.
         var clock = local.ToString("HH:mm", culture);
-        return $"Reinicia {weekday} {clock} · {FormatDaysHours(remainingMs)}";
+        return LiveTimeCatalog.Fill(
+            messages.ResetAt,
+            new Dictionary<string, string>
+            {
+                ["weekday"] = weekday,
+                ["clock"] = clock,
+                ["rel"] = FormatDaysHours(remainingMs),
+            });
     }
 
-    /// <summary>"act. hace 12s" from the oldest provider fetch; <c>null</c> age → "act. —".</summary>
-    public static string FormatFreshness(string? oldestFetchedAt, DateTimeOffset now)
+    /// <summary>"upd. 12s ago" from the oldest provider fetch; <c>null</c> age → "upd. —" (English default).</summary>
+    public static string FormatFreshness(string? oldestFetchedAt, DateTimeOffset now, CultureInfo? culture = null)
     {
+        var messages = LiveTimeCatalog.Get(culture);
         if (!TryParseInstant(oldestFetchedAt, out var fetched))
         {
-            return "act. —";
+            return messages.FreshnessNone;
         }
 
-        return $"act. hace {FormatAge((now - fetched).TotalMilliseconds)}";
+        return LiveTimeCatalog.Fill(
+            messages.FreshnessAgo,
+            new Dictionary<string, string> { ["age"] = FormatAge((now - fetched).TotalMilliseconds) });
     }
 
     /// <summary>
-    /// <see cref="FormatFreshness"/> against a whole snapshot: the least-fresh
-    /// provider fetch drives the age, matching the presenter's freshness source.
+    /// <see cref="FormatFreshness(string?, DateTimeOffset, CultureInfo?)"/> against a whole
+    /// snapshot: the least-fresh provider fetch drives the age, matching the presenter's
+    /// freshness source.
     /// </summary>
-    public static string FormatFreshness(UsageSnapshot snapshot, DateTimeOffset now)
+    public static string FormatFreshness(UsageSnapshot snapshot, DateTimeOffset now, CultureInfo? culture = null)
     {
         string? oldest = null;
         foreach (var provider in snapshot.Providers)
@@ -84,7 +101,7 @@ public static class LiveTime
             }
         }
 
-        return FormatFreshness(oldest, now);
+        return FormatFreshness(oldest, now, culture);
     }
 
     /// <summary>"3h 12m" (short reset). Sub-hour → "12m"; never negative.</summary>
@@ -142,7 +159,7 @@ public static class LiveTime
         return $"{hours / 24}d";
     }
 
-    /// <summary>Spanish short weekday, e.g. "mar" — the ICU trailing period stripped.</summary>
+    /// <summary>Localized short weekday, e.g. "Tue"/"mar" — the ICU trailing period stripped.</summary>
     private static string FormatWeekday(DateTimeOffset local, CultureInfo culture)
     {
         var raw = culture.DateTimeFormat.AbbreviatedDayNames[(int)local.DayOfWeek];

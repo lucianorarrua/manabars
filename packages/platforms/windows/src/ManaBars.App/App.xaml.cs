@@ -6,6 +6,7 @@ using ManaBars.App.Rendering;
 using ManaBars.App.Services;
 using ManaBars.App.ViewModels;
 using ManaBars.App.Views;
+using ManaBars.Client;
 using Wpf.Ui.Appearance;
 
 namespace ManaBars.App;
@@ -30,7 +31,9 @@ public partial class App : Application
     private SettingsWindow? _settingsWindow;
     private DispatcherTimer _heartbeat = null!;
     private DispatcherTimer _liveTimer = null!;
-    private readonly CultureInfo _culture = CultureInfo.GetCultureInfo("es-ES");
+    // English by default, matching the presenter's default locale (#46/#47); the
+    // configured locale is threaded in by #48.
+    private readonly CultureInfo _culture = LiveTimeCatalog.ToCulture(LiveTimeCatalog.DefaultLocale);
 
     protected override void OnStartup(StartupEventArgs e)
     {

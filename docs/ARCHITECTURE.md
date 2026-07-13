@@ -94,6 +94,10 @@ Key properties of this flow:
   written and tested once. The only thing a UI computes is time-relative text
   ("resets in 2h 27m") from raw timestamps, because the non-resident sidecar
   can't keep those current ([ADR 0007](adr/0007-shared-presenter-and-sidecar-envelope.md)).
+  A UI that re-derives those strings mirrors the presenter's message catalog for
+  its own locale — Windows' `LiveTimeCatalog` mirrors the live-tick subset of the
+  presenter keys, drift-guarded by a key-parity test against the committed
+  `packages/presenter/messages.keys.json` manifest.
 
 ## The two seams
 

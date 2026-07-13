@@ -18,8 +18,8 @@ public sealed class FlyoutViewModel : ObservableObject
 
     private UsageSnapshot? _snapshot;
     private string _title = "MANABARS";
-    private string _freshnessText = "act. —";
-    private string _refreshLabel = "Actualizar todo";
+    private string _freshnessText = "upd. —";
+    private string _refreshLabel = "Refresh all";
     private string? _errorMessage;
     private List<ProviderRowViewModel> _providers = new();
 
@@ -105,7 +105,7 @@ public sealed class FlyoutViewModel : ObservableObject
     {
         if (_snapshot is not null)
         {
-            FreshnessText = LiveTime.FormatFreshness(_snapshot, now);
+            FreshnessText = LiveTime.FormatFreshness(_snapshot, now, _culture);
         }
 
         foreach (var provider in Providers)

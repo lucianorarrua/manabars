@@ -11,6 +11,7 @@ public class LiveTimeTests
 
     private static readonly TimeZoneInfo Utc = TimeZoneInfo.Utc;
     private static readonly CultureInfo Es = new("es");
+    private static readonly CultureInfo En = new("en");
 
     private static string? Reset(string? resetsAt, long? windowSeconds) =>
         LiveTime.FormatReset(resetsAt, windowSeconds, Now, Utc, Es);
@@ -68,7 +69,7 @@ public class LiveTimeTests
         Assert.Null(Reset("not-a-date", 18_000));
     }
 
-    // ── Freshness ───────────────────────────────────────────────────────────────
+    // ── Freshness (Spanish, culture=es) ──────────────────────────────────────────
 
     [Theory]
     [InlineData("2026-07-11T11:59:48.000Z", "act. hace 12s")]
@@ -77,14 +78,14 @@ public class LiveTimeTests
     [InlineData("2026-07-09T12:00:00.000Z", "act. hace 2d")]
     public void Freshness_uses_the_coarsest_whole_unit(string fetchedAt, string expected)
     {
-        Assert.Equal(expected, LiveTime.FormatFreshness(fetchedAt, Now));
+        Assert.Equal(expected, LiveTime.FormatFreshness(fetchedAt, Now, Es));
     }
 
     [Fact]
     public void Freshness_is_a_dash_when_missing_or_unparseable()
     {
-        Assert.Equal("act. —", LiveTime.FormatFreshness((string?)null, Now));
-        Assert.Equal("act. —", LiveTime.FormatFreshness("garbage", Now));
+        Assert.Equal("act. —", LiveTime.FormatFreshness((string?)null, Now, Es));
+        Assert.Equal("act. —", LiveTime.FormatFreshness("garbage", Now, Es));
     }
 
     [Fact]
@@ -101,13 +102,40 @@ public class LiveTimeTests
             ],
         };
 
-        Assert.Equal("act. hace 5m", LiveTime.FormatFreshness(snapshot, Now));
+        Assert.Equal("act. hace 5m", LiveTime.FormatFreshness(snapshot, Now, Es));
     }
 
     [Fact]
     public void Snapshot_freshness_is_a_dash_with_no_fetch_times()
     {
         var snapshot = new UsageSnapshot { Version = 1, Providers = [] };
-        Assert.Equal("act. —", LiveTime.FormatFreshness(snapshot, Now));
+        Assert.Equal("act. —", LiveTime.FormatFreshness(snapshot, Now, Es));
+    }
+
+    // ── English is the default (spec #46/#47) ─────────────────────────────────────
+
+    [Fact]
+    public void Reset_defaults_to_english_when_culture_is_english()
+    {
+        Assert.Equal(
+            "Resets in 3h 12m",
+            LiveTime.FormatReset("2026-07-11T15:12:00.000Z", 18_000, Now, Utc, En));
+    }
+
+    [Fact]
+    public void Long_window_reads_english_weekday_clock_and_days_hours()
+    {
+        // 2026-07-14 is a Tuesday → "Tue"; 60h out → "2d 12h".
+        Assert.Equal(
+            "Resets Tue 00:00 · 2d 12h",
+            LiveTime.FormatReset("2026-07-14T00:00:00.000Z", 604_800, Now, Utc, En));
+    }
+
+    [Fact]
+    public void Freshness_defaults_to_english_when_no_culture_is_given()
+    {
+        // No culture argument → English default, matching the presenter's flipped default.
+        Assert.Equal("upd. 12s ago", LiveTime.FormatFreshness("2026-07-11T11:59:48.000Z", Now));
+        Assert.Equal("upd. —", LiveTime.FormatFreshness((string?)null, Now));
     }
 }

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   CATALOG,
@@ -91,6 +93,15 @@ describe("message catalog integrity (#46/#47)", () => {
 
   it("MESSAGE_KEYS is the sorted en key set", () => {
     expect([...MESSAGE_KEYS]).toEqual(Object.keys(CATALOG.en).sort());
+  });
+
+  it("messages.keys.json manifest stays in sync with the catalog (cross-platform contract for #47)", () => {
+    // The Windows C# live-tick mirror diffs its keys against this committed
+    // manifest; if it drifts from the code the key-parity test would silently
+    // pass against stale keys, so guard it here.
+    const manifestPath = fileURLToPath(new URL("../messages.keys.json", import.meta.url));
+    const manifest: string[] = JSON.parse(readFileSync(manifestPath, "utf8"));
+    expect(manifest).toEqual([...MESSAGE_KEYS]);
   });
 
   it("fill substitutes named placeholders and leaves unknowns intact", () => {
