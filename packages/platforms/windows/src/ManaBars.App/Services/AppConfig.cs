@@ -59,7 +59,7 @@ public sealed record AppConfig
     /// <summary>
     /// Build the sidecar invocation options. <paramref name="refresh"/> lists the
     /// providers to force-fresh this run (bypassing the cache interval) — used by
-    /// "Actualizar todo" and the refresh-on-open.
+    /// "Refresh all" and the refresh-on-open.
     /// </summary>
     public SidecarOptions ToSidecarOptions(IReadOnlyList<string>? refresh = null) => new()
     {

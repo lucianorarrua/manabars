@@ -7,7 +7,7 @@ namespace ManaBars.App.Services;
 /// <see cref="AppConfig"/>, runs it through the injected <see cref="ISidecarRunner"/>
 /// (the real one spawns the bundled exe), and publishes the latest
 /// <see cref="SidecarOutcome"/>. A single in-flight guard keeps overlapping triggers
-/// (heartbeat + flyout-open + "Actualizar todo") from spawning concurrent sidecars.
+/// (heartbeat + flyout-open + "Refresh all") from spawning concurrent sidecars.
 ///
 /// It is deliberately UI-agnostic: it raises <see cref="Updated"/> on completion and
 /// the view marshals to the dispatcher. The process boundary is injected so this is
@@ -35,7 +35,7 @@ public sealed class UsageService
 
     /// <summary>
     /// Run one poll. <paramref name="forceRefresh"/> force-freshes every configured
-    /// provider (bypassing the sidecar cache), for "Actualizar todo". Overlapping
+    /// provider (bypassing the sidecar cache), for "Refresh all". Overlapping
     /// calls are dropped: if a poll is already running this returns without spawning.
     /// </summary>
     public async Task RefreshAsync(bool forceRefresh = false, CancellationToken cancellationToken = default)
