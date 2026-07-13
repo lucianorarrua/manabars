@@ -1,19 +1,18 @@
 # @manabars/core
 
-Núcleo reutilizable del widget. **No contiene UI ni dependencias de ningún escritorio.**
-Debe poder importarse tanto desde GJS (GNOME) como desde Node/Electron/Tauri (Windows/macOS).
+Reusable core of the widget. **Contains no UI and no dependencies on any desktop.**
+It must be importable both from GJS (GNOME) and from Node/Electron/Tauri (Windows/macOS).
 
-## Responsabilidades
+## Responsibilities
 
-- `oauth/` — leer credenciales locales y refrescar tokens expirados.
+- `oauth/` — read local credentials and refresh expired tokens.
   - `anthropic` → `~/.claude/.credentials.json`
-  - `openai` → `~/.codex/auth.json` (+ `OPENAI_ADMIN_KEY` opcional)
-  - `jwt` — helpers de decodificación/expiración.
-- `vendors/` — por proveedor: `adapter` (interfaz común), fetch a la API de uso, y `parser`
-  que normaliza la respuesta a un modelo común de uso.
+  - `openai` → `~/.codex/auth.json` (+ optional `OPENAI_ADMIN_KEY`)
+  - `jwt` — decoding/expiry helpers.
+- `vendors/` — per provider: `adapter` (common interface), fetch to the usage API, and a `parser`
+  that normalizes the response into a common usage model.
 
-## Principio de diseño
+## Design principle
 
-El core expone datos de uso **normalizados** y agnósticos de plataforma. Cualquier cosa que
-dependa de cómo se dibuja (paneles, iconos, colores del tema) vive en `packages/platforms/*`,
-no aquí.
+The core exposes **normalized**, platform-agnostic usage data. Anything that depends on how it
+is drawn (panels, icons, theme colors) lives in `packages/platforms/*`, not here.

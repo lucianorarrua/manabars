@@ -1,37 +1,37 @@
 # ManaBars
 
-Widget personal para monitorear el **uso de tus planes de IA** (Claude, Codex, Copilot,
-Gemini, OpenRouter, z.ai y Cursor) directamente desde el escritorio, en tiempo real. Cada
-proveedor es una **barra de maná**: la ves vaciarse
-a medida que consumís tu cupo. Inspirado en
-[wilfison/ai-usagebar](https://github.com/wilfison/ai-usagebar), pero rediseñado con un
-**core multiplataforma** reutilizable y una **UI independiente por sistema operativo / escritorio**.
+Personal widget for monitoring the **usage of your AI plans** (Claude, Codex, Copilot,
+Gemini, OpenRouter, z.ai and Cursor) directly from the desktop, in real time. Each
+provider is a **mana bar**: you watch it drain
+as you consume your quota. Inspired by
+[wilfison/ai-usagebar](https://github.com/wilfison/ai-usagebar), but redesigned with a
+reusable **cross-platform core** and a **separate UI per operating system / desktop**.
 
-> Estado: 🚧 En desarrollo. **GNOME 50 (Linux)** funcional (orb + popup + preferencias) con
-> los 7 proveedores. **Windows 11** también funcional: el **sidecar** (core + presenter como
-> ejecutable), la **capa cliente en C#** que lo consume y la **UI WPF** (tray orb + flyout +
-> ajustes/tema/autostart) están hechas. **macOS** aún en diseño. Todo sobre el mismo core.
+> Status: 🚧 In development. **GNOME 50 (Linux)** functional (orb + popup + preferences) with
+> all 7 providers. **Windows 11** also functional: the **sidecar** (core + presenter as an
+> executable), the **C# client layer** that consumes it, and the **WPF UI** (tray orb + flyout +
+> settings/theme/autostart) are done. **macOS** still in design. All on the same core.
 
 ---
 
 ## Idea
 
-Quiero ver, sin abrir el navegador, cuánto llevo consumido de mis suscripciones de IA
-(límites de plan, ventana de reset, etc.). El proyecto de referencia resuelve esto como una
-extensión de GNOME Shell, pero mezcla lógica de negocio con la UI de GNOME.
+I want to see, without opening the browser, how much I've consumed of my AI subscriptions
+(plan limits, reset window, etc.). The reference project solves this as a
+GNOME Shell extension, but it mixes business logic with the GNOME UI.
 
-Aquí la meta es separar responsabilidades para poder empaquetar el mismo widget en varios
-entornos sin reescribir la lógica:
+Here the goal is to separate responsibilities so the same widget can be packaged for several
+environments without rewriting the logic:
 
-- **Core** (agnóstico de plataforma): autenticación, refresh de tokens, llamadas a las APIs
-  de uso, parseo y normalización de datos. **No conoce nada de UI ni de GNOME/Windows/Mac.**
-- **Adaptadores de plataforma**: cada SO/escritorio consume el core y renderiza su propia UI
-  (ya diseñadas por separado para cada plataforma).
+- **Core** (platform-agnostic): authentication, token refresh, calls to the usage APIs,
+  parsing and normalization of data. **It knows nothing about UI or about GNOME/Windows/Mac.**
+- **Platform adapters**: each OS/desktop consumes the core and renders its own UI
+  (already designed separately for each platform).
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                        UI por plataforma                 │
-│   GNOME 50   │   Windows 11   │   macOS   │   (futuras)   │
+│                        Per-platform UI                   │
+│   GNOME 50   │   Windows 11   │   macOS   │   (future)    │
 └───────┬──────────────┬─────────────┬────────────┬────────┘
         │              │             │            │
         └──────────────┴──────┬──────┴────────────┘
@@ -39,158 +39,158 @@ entornos sin reescribir la lógica:
                 ┌───────────────────────────┐
                 │           CORE            │
                 │  oauth · vendors · parser │
-                │   (sin dependencias de UI)│
+                │    (no UI dependencies)   │
                 └───────────────────────────┘
                               ▼
-              APIs de uso de cada proveedor (HTTPS)
+              Each provider's usage APIs (HTTPS)
 ```
 
-## Alcance del MVP
+## MVP scope
 
-- **Proveedores:** arrancó con Claude (Anthropic) y Codex (OpenAI) reutilizando los **mismos
-  mecanismos de auth** que `ai-usagebar` (credenciales OAuth locales de los CLIs oficiales), y
-  ya cubre además Copilot, Gemini, OpenRouter, z.ai y Cursor (ver [Proveedores](#proveedores)).
-- **Plataforma:** GNOME 50 primero (funcional). Luego Windows 11 y, más adelante, macOS —
-  todas consumiendo el **mismo core**.
+- **Providers:** started with Claude (Anthropic) and Codex (OpenAI) reusing the **same
+  auth mechanisms** as `ai-usagebar` (local OAuth credentials of the official CLIs), and
+  now also covers Copilot, Gemini, OpenRouter, z.ai and Cursor (see [Providers](#providers)).
+- **Platform:** GNOME 50 first (functional). Then Windows 11 and, later on, macOS —
+  all consuming the **same core**.
 
-## Proveedores
+## Providers
 
-El core **no** implementa login propio: cada proveedor es un adapter que reutiliza
-credenciales ya presentes en la máquina y consulta el endpoint de uso del vendor
-(endpoints internos no documentados, salvo que se indique — ver
-[ADR 0006](docs/adr/0006-undocumented-first-party-endpoints.md)). Un proveedor roto
-degrada a `error` + último dato cacheado; nunca tumba el widget.
+The core does **not** implement its own login: each provider is an adapter that reuses
+credentials already present on the machine and queries the vendor's usage endpoint
+(internal, undocumented endpoints, unless noted otherwise — see
+[ADR 0006](docs/adr/0006-undocumented-first-party-endpoints.md)). A broken provider
+degrades to `error` + last cached data; it never brings down the widget.
 
-| Proveedor | Estado | Credenciales | Cómo funciona |
+| Provider | Status | Credentials | How it works |
 |-----------|--------|--------------|---------------|
-| **Claude (Anthropic)** | ✅ | `~/.claude/.credentials.json` (OAuth del CLI) | Consulta el endpoint de usage con el token del CLI. Ventanas sesión (~5h) y semanal, por modelo, en % usado. Refresh + write-back atómico. |
-| **Codex (OpenAI)** | ✅ | `~/.codex/auth.json` (OAuth del CLI) | Consulta el backend de ChatGPT con identidad `codex-cli`. Ventanas primaria/secundaria, code review y créditos. Refresh + write-back atómico. |
-| **Copilot (GitHub)** | ✅ | `~/.config/github-copilot/apps.json` (OAuth del sign-in oficial, device flow) | Consulta el endpoint de entitlement (`copilot_internal/user`) con el token del sign-in. Pool mensual de premium requests (usado / incluido) como monto, con fecha de reset; dimensiones ilimitadas sin barra falsa. Plan (Free / Pro / Pro+ / Business). Sin refresh. |
-| **Gemini (Google)** | ✅ | `~/.gemini/oauth_creds.json` (OAuth del Gemini CLI) | Consulta la Code Assist API (`retrieveUserQuota`) con el token del CLI. Cuotas diarias de requests (agregada y por modelo cuando el endpoint las reporta) en % usado, con reset y pace. Plan (Free / AI Pro / AI Ultra). Refresh + write-back atómico. |
-| **OpenRouter** | ✅ | API key (config) | Balance de créditos en USD (usado / límite), vía API **pública y documentada** (`/api/v1/auth/key`). Sin límite de gasto → uncapped, sin porcentaje falso. Sin concepto de plan. |
-| **z.ai (GLM)** | ✅ | API key (config) | Ventanas de tokens del GLM Coding Plan (rolling de 5h y semanal) en % usado, con reset y pace, vía endpoint interno (`/api/monitor/usage/quota/limit`). Plan (Lite/Pro/Max). Sin refresh. |
-| **Cursor** | ✅ | Cookie de sesión del navegador (port `cookies`) | Reutiliza la cookie `WorkosCursorSessionToken` de cursor.com para consultar el uso del plan (requests incluidos en % o gasto en USD) con reset del ciclo de facturación y tier (Hobby / Pro / Pro+ / Ultra), vía endpoints internos (`/api/usage`, `/api/auth/stripe`). En GNOME la cookie se extrae de perfiles Chromium (SQLite + desencriptado v10/v11 vía keyring) y Firefox (SQLite plano). Si no hay sesión, degrada a `error` con mensaje accionable ("inicia sesión en cursor.com"). |
+| **Claude (Anthropic)** | ✅ | `~/.claude/.credentials.json` (CLI OAuth) | Queries the usage endpoint with the CLI token. Session (~5h) and weekly windows, per model, in % used. Refresh + atomic write-back. |
+| **Codex (OpenAI)** | ✅ | `~/.codex/auth.json` (CLI OAuth) | Queries the ChatGPT backend with `codex-cli` identity. Primary/secondary windows, code review and credits. Refresh + atomic write-back. |
+| **Copilot (GitHub)** | ✅ | `~/.config/github-copilot/apps.json` (official sign-in OAuth, device flow) | Queries the entitlement endpoint (`copilot_internal/user`) with the sign-in token. Monthly pool of premium requests (used / included) as an amount, with reset date; unlimited dimensions with no fake bar. Plan (Free / Pro / Pro+ / Business). No refresh. |
+| **Gemini (Google)** | ✅ | `~/.gemini/oauth_creds.json` (Gemini CLI OAuth) | Queries the Code Assist API (`retrieveUserQuota`) with the CLI token. Daily request quotas (aggregate and per model when the endpoint reports them) in % used, with reset and pace. Plan (Free / AI Pro / AI Ultra). Refresh + atomic write-back. |
+| **OpenRouter** | ✅ | API key (config) | Credit balance in USD (used / limit), via a **public and documented** API (`/api/v1/auth/key`). No spend limit → uncapped, no fake percentage. No plan concept. |
+| **z.ai (GLM)** | ✅ | API key (config) | GLM Coding Plan token windows (rolling 5h and weekly) in % used, with reset and pace, via an internal endpoint (`/api/monitor/usage/quota/limit`). Plan (Lite/Pro/Max). No refresh. |
+| **Cursor** | ✅ | Browser session cookie (`cookies` port) | Reuses the `WorkosCursorSessionToken` cookie from cursor.com to query plan usage (included requests in % or spend in USD) with billing-cycle reset and tier (Hobby / Pro / Pro+ / Ultra), via internal endpoints (`/api/usage`, `/api/auth/stripe`). On GNOME the cookie is extracted from Chromium profiles (SQLite + v10/v11 decryption via keyring) and Firefox (plain SQLite). If there is no session, it degrades to `error` with an actionable message ("log in to cursor.com"). |
 
-Rutas de credenciales y API keys son configurables.
+Credential paths and API keys are configurable.
 
-> Las credenciales **nunca** se copian, loguean ni envían a ningún lado salvo al endpoint de
-> uso del propio proveedor. Sin telemetría.
+> Credentials are **never** copied, logged or sent anywhere except to the provider's own
+> usage endpoint. No telemetry.
 
-## Estructura del repo
+## Repo structure
 
 ```
 manabars/
 ├── packages/
-│   ├── core/               # Lógica reutilizable, sin UI
+│   ├── core/               # Reusable logic, no UI
 │   │   └── src/
-│   │       ├── oauth/      # lectura + refresh de tokens (anthropic, openai, google, jwt)
-│   │       └── vendors/    # adapter · fetch · parser por proveedor
-│   ├── presenter/          # lógica pura de presentación (compartida) — Vitest
-│   ├── sidecar/            # core + presenter → 1 ejecutable que emite el envelope
-│   │                       # { version, snapshot, view } (para las UIs no-JS) — Vitest
+│   │       ├── oauth/      # token reading + refresh (anthropic, openai, google, jwt)
+│   │       └── vendors/    # adapter · fetch · parser per provider
+│   ├── presenter/          # pure (shared) presentation logic — Vitest
+│   ├── sidecar/            # core + presenter → 1 executable emitting the envelope
+│   │                       # { version, snapshot, view } (for the non-JS UIs) — Vitest
 │   └── platforms/
-│       ├── gnome/          # Extensión GNOME Shell 50 (GJS) — MVP
-│       │   └── design/     # mockup.html — diseño de referencia a respetar
-│       ├── windows/        # App Windows 11 (WPF) + capa cliente del sidecar
-│       │   ├── src/        #   ManaBars.Client (C#/net8.0) + ManaBars.App (WPF, tray/flyout/ajustes)
-│       │   ├── test/       #   xUnit (multiplataforma)
+│       ├── gnome/          # GNOME Shell 50 extension (GJS) — MVP
+│       │   └── design/     # mockup.html — reference design to respect
+│       ├── windows/        # Windows 11 app (WPF) + sidecar client layer
+│       │   ├── src/        #   ManaBars.Client (C#/net8.0) + ManaBars.App (WPF, tray/flyout/settings)
+│       │   ├── test/       #   xUnit (cross-platform)
 │       │   └── design/     # mockup.html
-│       └── macos/          # App/widget macOS
+│       └── macos/          # macOS app/widget
 │           └── design/     # mockup.html
 └── docs/
 ```
 
-> Los `design/mockup.html` de cada plataforma son la **fuente de verdad visual**: la
-> implementación de cada UI debe respetarlos. Son HTML autocontenidos, previsualizables en
-> el navegador.
+> Each platform's `design/mockup.html` is the **visual source of truth**: each UI's
+> implementation must respect it. They are self-contained HTML, previewable in
+> the browser.
 
-La clave del diseño: todo lo que es **oauth + vendors (adapter/fetch/parser)** vive en `core`
-y toda la lógica de **presentación** en `presenter`. GNOME los importa como módulos ESM;
-Windows/macOS los consumen como **sidecar** — un ejecutable que en cada *poll* emite el
-envelope `{ version, snapshot, view }` por stdout y termina, así la UI nativa (C#/Swift) sólo
-lo pinta (ver [ADR 0004](docs/adr/0004-platform-delivery.md) y
-[ADR 0007](docs/adr/0007-shared-presenter-and-sidecar-envelope.md)). Cada plataforma sólo
-aporta la capa de presentación.
+The key to the design: everything that is **oauth + vendors (adapter/fetch/parser)** lives in `core`
+and all the **presentation** logic in `presenter`. GNOME imports them as ESM modules;
+Windows/macOS consume them as a **sidecar** — an executable that on each *poll* emits the
+envelope `{ version, snapshot, view }` on stdout and exits, so the native UI (C#/Swift) just
+paints it (see [ADR 0004](docs/adr/0004-platform-delivery.md) and
+[ADR 0007](docs/adr/0007-shared-presenter-and-sidecar-envelope.md)). Each platform only
+contributes the presentation layer.
 
-## Build e instalación
+## Build and installation
 
-Requisito común: Node + `pnpm` (`pnpm install` una vez).
+Common requirement: Node + `pnpm` (`pnpm install` once).
 
 ### GNOME
 
-GJS no resuelve `node_modules` ni transpila TypeScript, así que esbuild empaqueta
-**core + presenter** dentro de `extension.js` / `prefs.js` (lo que aporta el shell
-—`gi://*`, `resource://*`, `cairo`— queda como *external*).
+GJS does not resolve `node_modules` nor transpile TypeScript, so esbuild bundles
+**core + presenter** inside `extension.js` / `prefs.js` (what the shell provides
+—`gi://*`, `resource://*`, `cairo`— stays *external*).
 
 ```bash
-pnpm --filter @manabars/core build      # el bundler de la extensión lee el dist del core
+pnpm --filter @manabars/core build      # the extension bundler reads the core's dist
 pnpm --filter @manabars/gnome build     # → packages/platforms/gnome/dist-ext/
 ```
 
-Instalar en el directorio de extensiones del usuario y habilitar:
+Install into the user's extensions directory and enable:
 
 ```bash
-# symlink (recomendado en dev: cada rebuild se refleja solo) …
+# symlink (recommended in dev: every rebuild is reflected automatically) …
 ln -sfn "$PWD/packages/platforms/gnome/dist-ext" \
         ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io
-# … o una copia, para una instalación estable:
+# … or a copy, for a stable install:
 # cp -r packages/platforms/gnome/dist-ext/. \
 #       ~/.local/share/gnome-shell/extensions/manabars@lucianorarrua.github.io/
 
 gnome-extensions enable manabars@lucianorarrua.github.io
 ```
 
-Reiniciá el shell (cerrá sesión y volvé a entrar en Wayland) para que cargue.
+Restart the shell (log out and back in on Wayland) so it loads.
 
 ### Windows
 
-Tres capas: el **sidecar** (core + presenter compilado con `bun build --compile`), la
-**capa cliente en C#** (`ManaBars.Client`, `net8.0`) que lo spawnea, parsea el envelope
-`{ version, snapshot, view }` y formatea los countdowns/freshness en vivo, y la **app WPF**
-(`ManaBars.App`: tray orb + flyout Fluent + ajustes/tema/autostart).
+Three layers: the **sidecar** (core + presenter compiled with `bun build --compile`), the
+**C# client layer** (`ManaBars.Client`, `net8.0`) that spawns it, parses the envelope
+`{ version, snapshot, view }` and formats the countdowns/freshness live, and the **WPF app**
+(`ManaBars.App`: tray orb + Fluent flyout + settings/theme/autostart).
 
-El `.csproj` de la app copia el sidecar a su lado en el build **solo si ya está compilado**,
-así que el orden importa: primero el core, después el sidecar, después la app.
+The app's `.csproj` copies the sidecar next to it in the build **only if it is already compiled**,
+so order matters: first the core, then the sidecar, then the app.
 
 ```powershell
-pnpm --filter @manabars/core build       # el sidecar empaqueta el dist del core
+pnpm --filter @manabars/core build       # the sidecar bundles the core's dist
 pnpm --filter @manabars/sidecar build    # → packages/sidecar/dist/manabars-sidecar.exe
-dotnet build packages/platforms/windows/ManaBars.sln   # requiere .NET 8 SDK
+dotnet build packages/platforms/windows/ManaBars.sln   # requires .NET 8 SDK
 ```
 
-La app es **solo Windows** (WPF no compila/renderiza en Linux); se construye en una PC Windows.
+The app is **Windows only** (WPF does not compile/render on Linux); it is built on a Windows PC.
 
-**Instalar / ejecutar.** Para una corrida rápida en dev, arranca y se va directo a la bandeja
-del sistema:
+**Install / run.** For a quick dev run, it starts and goes straight to the system
+tray:
 
 ```powershell
 dotnet run --project packages/platforms/windows/src/ManaBars.App/ManaBars.App.csproj
 ```
 
-Para una instalación estable, publicá un binario autocontenido (no requiere tener el SDK/runtime
-instalado) y ejecutalo desde ahí:
+For a stable installation, publish a self-contained binary (no need to have the SDK/runtime
+installed) and run it from there:
 
 ```powershell
 dotnet publish packages/platforms/windows/src/ManaBars.App/ManaBars.App.csproj `
   -c Release -r win-x64 --self-contained -o dist-app
-./dist-app/ManaBars.App.exe             # arranca el orb en la bandeja
+./dist-app/ManaBars.App.exe             # launches the orb in the system tray
 ```
 
-Click derecho en el ícono de la bandeja → **Ajustes…** para elegir proveedores (on/off + rutas
-de credenciales), proveedor principal, tema, intervalo de poll y activar **autostart** (arranque
-con la sesión, vía la clave `Run` del usuario). Los ajustes se guardan en
-`%APPDATA%\ManaBars\settings.json` y se aplican en vivo.
+Right-click the tray icon → **Settings…** to choose providers (on/off + credential
+paths), main provider, theme, poll interval and enable **autostart** (start
+with the session, via the user's `Run` key). Settings are saved in
+`%APPDATA%\ManaBars\settings.json` and applied live.
 
 ### macOS
 
-Todavía no implementado. La UI está en diseño
-(`packages/platforms/macos/design/mockup.html`) y consumirá el mismo core.
+Not yet implemented. The UI is in design
+(`packages/platforms/macos/design/mockup.html`) and will consume the same core.
 
-## Desarrollo
+## Development
 
-La lógica pura tiene tests automáticos: el **core** (oauth · vendors · parser,
-un proveedor por adapter) y el **presenter** (que decide "qué mostrar"). El
-render nativo de cada plataforma se valida a ojo contra su `design/mockup.html`.
+The pure logic has automated tests: the **core** (oauth · vendors · parser,
+one provider per adapter) and the **presenter** (which decides "what to show"). The
+native render of each platform is validated by eye against its `design/mockup.html`.
 
 ```bash
 pnpm --filter @manabars/core test         # core: adapters + parsers (Vitest)
@@ -200,36 +200,36 @@ pnpm --filter @manabars/sidecar test      # sidecar: envelope + parseo de config
 
 ### GNOME
 
-Requiere GNOME Shell 50 para probar la UI (`gjs`, `glib-compile-schemas`,
-`gnome-extensions` vienen con él) y la extensión ya compilada e instalada
-(ver [Build → GNOME](#gnome)).
+Requires GNOME Shell 50 to test the UI (`gjs`, `glib-compile-schemas`,
+`gnome-extensions` come with it) and the extension already compiled and installed
+(see [Build → GNOME](#gnome)).
 
-No hay hot reload estilo web: GNOME Shell carga el JS **una sola vez** por sesión
-y, en Wayland, no se puede reiniciar el shell en vivo. El flujo real es **watch
-(rebuild al guardar) + reiniciar el shell**.
+There is no web-style hot reload: GNOME Shell loads the JS **only once** per session
+and, on Wayland, the shell cannot be restarted live. The real flow is **watch
+(rebuild on save) + restart the shell**.
 
-**Watch** — reconstruye `dist-ext/` en cada guardado, sin efectos secundarios:
+**Watch** — rebuilds `dist-ext/` on every save, with no side effects:
 
 ```bash
 pnpm --filter @manabars/gnome dev
 ```
 
-**Recargar el shell** para que tome el código nuevo (elegí uno):
+**Reload the shell** so it picks up the new code (pick one):
 
-- **Sesión real (Wayland):** cerrá sesión y volvé a entrar. Luego:
+- **Real session (Wayland):** log out and back in. Then:
   ```bash
   gnome-extensions enable manabars@lucianorarrua.github.io
   gnome-extensions prefs  manabars@lucianorarrua.github.io
   ```
-- **Sesión headless** aislada, sin tocar tu escritorio (GNOME 50 quitó
-  `--nested`; su reemplazo es un compositor headless con monitor virtual):
+- **Isolated headless session**, without touching your desktop (GNOME 50 removed
+  `--nested`; its replacement is a headless compositor with a virtual monitor):
   ```bash
   dbus-run-session -- gnome-shell --headless --virtual-monitor 1400x900
   ```
 
-**Previsualizar a imagen** — la sesión headless no tiene ventana y GNOME 50
-bloquea la API de screenshot, así que `preview` graba unos segundos por
-Screencast y extrae un frame a PNG (el flujo *render-and-compare* de
+**Preview to image** — the headless session has no window and GNOME 50
+blocks the screenshot API, so `preview` records a few seconds via
+Screencast and extracts a frame to PNG (the *render-and-compare* flow from
 [AGENTS.md](AGENTS.md)):
 
 ```bash
@@ -237,80 +237,80 @@ pnpm --filter @manabars/gnome preview:seed          # (opcional) datos de demo
 OUT=/tmp/manabars.png pnpm --filter @manabars/gnome preview
 ```
 
-`preview:seed` llena el cache del core con un snapshot sintético para que el orb
-se pinte **sin credenciales ni red**; sin él, el orb sale vacío hasta que haya
-datos reales de Claude/Codex. `preview` necesita `gjs`, `gst-launch-1.0` y
+`preview:seed` fills the core cache with a synthetic snapshot so the orb
+paints **without credentials or network**; without it, the orb comes out empty until there is
+real data from Claude/Codex. `preview` needs `gjs`, `gst-launch-1.0` and
 `dbus-run-session`.
 
-**Tests y typecheck** (no requieren GNOME): la lógica pura de GNOME vive ahora en
-el paquete compartido [`@manabars/presenter`](packages/presenter), así que su
-suite Vitest y su typecheck corren ahí:
+**Tests and typecheck** (do not require GNOME): GNOME's pure logic now lives in
+the shared package [`@manabars/presenter`](packages/presenter), so its
+Vitest suite and its typecheck run there:
 
 ```bash
 pnpm --filter @manabars/presenter test        # presenter (Vitest)
 pnpm --filter @manabars/presenter typecheck
 ```
 
-Logs: `journalctl --user -f | grep -i manabars`. Para sacar la extensión:
+Logs: `journalctl --user -f | grep -i manabars`. To remove the extension:
 `gnome-extensions disable manabars@lucianorarrua.github.io`.
 
-> **Gotcha — *safe mode*:** si el shell falla/crashea (o lo matás a la fuerza),
-> GNOME entra en *safe mode* y desactiva **todas** las extensiones de usuario. Ojo:
-> `gnome-extensions enable …` mete tu UUID en la lista pero **no** apaga ese
-> kill-switch global, así que `gnome-extensions show` sigue diciendo `Enabled: No`.
-> Diagnóstico y salida:
+> **Gotcha — *safe mode*:** if the shell fails/crashes (or you force-kill it),
+> GNOME enters *safe mode* and disables **all** user extensions. Watch out:
+> `gnome-extensions enable …` adds your UUID to the list but does **not** turn off that
+> global kill-switch, so `gnome-extensions show` keeps saying `Enabled: No`.
+> Diagnosis and way out:
 > ```bash
-> gsettings get org.gnome.shell disable-user-extensions   # true = safe mode activo
-> gsettings set org.gnome.shell disable-user-extensions false   # reactivar extensiones
+> gsettings get org.gnome.shell disable-user-extensions   # true = safe mode active
+> gsettings set org.gnome.shell disable-user-extensions false   # re-enable extensions
 > ```
-> El disparador en sesión real es el servicio
-> `org.gnome.Shell-disable-extensions.service` (visible en `journalctl --user`).
-> En el flujo headless, el gatillo es el archivo
-> `gnome-shell-disable-extensions` que queda en `$XDG_RUNTIME_DIR`; borralo antes de
-> relanzar con `rm -f "$XDG_RUNTIME_DIR/gnome-shell-disable-extensions"` (el script
-> `preview` ya lo hace).
+> The trigger in a real session is the
+> `org.gnome.Shell-disable-extensions.service` service (visible in `journalctl --user`).
+> In the headless flow, the trigger is the file
+> `gnome-shell-disable-extensions` left in `$XDG_RUNTIME_DIR`; delete it before
+> relaunching with `rm -f "$XDG_RUNTIME_DIR/gnome-shell-disable-extensions"` (the `preview`
+> script already does this).
 
 ### Windows
 
-La **capa cliente en C#** (`ManaBars.Client`, `net8.0` — no `-windows`) corre en cualquier SO:
-sus tests xUnit inyectan el boundary de proceso (sin spawn real) y parsean **envelopes reales
-capturados del sidecar**, así el parseo y el formateo *live* quedan verificados. Requiere el
+The **C# client layer** (`ManaBars.Client`, `net8.0` — not `-windows`) runs on any OS:
+its xUnit tests inject the process boundary (no real spawn) and parse **real envelopes
+captured from the sidecar**, so parsing and *live* formatting are verified. Requires the
 .NET 8 SDK.
 
 ```bash
 dotnet test packages/platforms/windows/ManaBars.sln
 ```
 
-La **UI WPF** (tray orb + flyout, settings/theme/autostart) es solo Windows y se valida a ojo
-contra `design/mockup.html` en una PC Windows.
+The **WPF UI** (tray orb + flyout, settings/theme/autostart) is Windows only and is validated by eye
+against `design/mockup.html` on a Windows PC.
 
 ### macOS
 
-Todavía no implementado (ver [Build → macOS](#macos)).
+Not yet implemented (see [Build → macOS](#macos)).
 
-## Diseño y decisiones
+## Design and decisions
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — mapa de arquitectura para
-  contribuidores (componentes, relaciones y la idea detrás de la estructura),
-  con diagramas. **Empezá por acá si querés colaborar.** (En inglés.)
-- [`proposal.md`](proposal.md) — propuesta técnica (arquitectura, stack, porqués).
-- [`CONTEXT.md`](CONTEXT.md) — glosario del dominio (vocabulario compartido).
-- [`docs/adr/`](docs/adr/) — decisiones de arquitectura (ADRs), una por decisión.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — architecture map for
+  contributors (components, relationships and the idea behind the structure),
+  with diagrams. **Start here if you want to contribute.** (In English.)
+- [`proposal.md`](proposal.md) — technical proposal (architecture, stack, whys).
+- [`CONTEXT.md`](CONTEXT.md) — domain glossary (shared vocabulary).
+- [`docs/adr/`](docs/adr/) — architecture decisions (ADRs), one per decision.
 
 ## Roadmap
 
 - [x] `core`: auth + refresh (Claude, Codex)
-- [x] `core`: fetch + parseo de uso normalizado
-- [x] `core`: proveedores wave 2 (Copilot, Gemini, OpenRouter, z.ai, Cursor)
-- [x] `presenter`: lógica de presentación compartida (core + GNOME) extraída
-- [x] UI GNOME 50 sobre el core (MVP)
-- [x] `sidecar`: core + presenter → ejecutable con envelope `{ version, snapshot, view }` (#26)
-- [x] Windows: capa cliente del sidecar en C# — spawn + parseo del envelope + live-time (#27)
-- [x] Windows: UI WPF (tray orb + flyout, settings/theme/autostart) (#28/#29)
-- [ ] Empaquetado de la extensión GNOME (`.shell-extension.zip` para distribución)
-- [ ] UI macOS sobre el mismo core
+- [x] `core`: fetch + parsing of normalized usage
+- [x] `core`: wave 2 providers (Copilot, Gemini, OpenRouter, z.ai, Cursor)
+- [x] `presenter`: shared presentation logic (core + GNOME) extracted
+- [x] GNOME 50 UI on the core (MVP)
+- [x] `sidecar`: core + presenter → executable with envelope `{ version, snapshot, view }` (#26)
+- [x] Windows: C# sidecar client layer — spawn + envelope parsing + live-time (#27)
+- [x] Windows: WPF UI (tray orb + flyout, settings/theme/autostart) (#28/#29)
+- [ ] GNOME extension packaging (`.shell-extension.zip` for distribution)
+- [ ] macOS UI on the same core
 
-## Créditos
+## Credits
 
-Basado en la idea y los mecanismos de auth de
+Based on the idea and auth mechanisms of
 [wilfison/ai-usagebar](https://github.com/wilfison/ai-usagebar) (GNOME Shell extension).
