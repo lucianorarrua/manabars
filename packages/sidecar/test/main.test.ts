@@ -34,6 +34,27 @@ describe("main — envelope", () => {
     expect(envelope.view.popup.providers).toHaveLength(1);
   });
 
+  it("defaults the envelope locale to English when --locale is absent", async () => {
+    const { out } = await run(
+      ["--providers", "anthropic"],
+      makePorts({ cachedProviders: [cachedAnthropic()] }),
+    );
+    const envelope = JSON.parse(out) as SidecarEnvelope;
+    expect(envelope.locale).toBe("en");
+    // …and the baked view is English, matching the echoed locale.
+    expect(envelope.view.popup.refreshLabel).toBe("Refresh all");
+  });
+
+  it("threads --locale through to both the echoed locale and the baked view", async () => {
+    const { out } = await run(
+      ["--providers", "anthropic", "--locale", "es"],
+      makePorts({ cachedProviders: [cachedAnthropic()] }),
+    );
+    const envelope = JSON.parse(out) as SidecarEnvelope;
+    expect(envelope.locale).toBe("es");
+    expect(envelope.view.popup.refreshLabel).toBe("Actualizar todo");
+  });
+
   it("serves the cached provider with no network (cache hit within interval)", async () => {
     const { out, ports } = await run(
       ["--providers", "anthropic"],

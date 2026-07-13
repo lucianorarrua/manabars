@@ -30,12 +30,18 @@ Introduce a **shared presenter** and make it the single home of display logic.
   itself. No widgets, no pixels, no markup.
 - **GNOME** imports the presenter directly (GJS) and renders the `ViewModel`.
 - The **sidecar** (Windows/macOS) runs the presenter and emits an envelope on
-  stdout: **`{ version, snapshot, view }`** — both the raw `UsageSnapshot`
-  (`snapshot`) and the resolved `ViewModel` (`view`). Native UIs consume `view`;
-  `snapshot` is included for completeness / future needs.
+  stdout: **`{ version, locale, snapshot, view }`** — the raw `UsageSnapshot`
+  (`snapshot`), the resolved `ViewModel` (`view`), and the `locale` that `view`
+  was rendered in. Native UIs consume `view`; `snapshot` is included for
+  completeness / future needs.
 - **Native UIs only render.** They never recompute display values. Live,
-  time-relative strings ("Reinicia en 2h 27m", "act. hace 4m") are formatted in the
+  time-relative strings ("Resets in 2h 27m", "upd. 4m ago") are formatted in the
   UI from the timestamps, because the non-resident sidecar cannot keep them current.
+- **Locale is selectable end-to-end** (added by #48). The sidecar accepts
+  `--locale <bcp47>` / `MANABARS_LOCALE` and threads it into the presenter, then
+  echoes the resolved value (English by default) as the envelope's `locale` so a
+  client re-derives its live-tick strings in the same language — baked and live
+  text never disagree. GNOME reads the same value from its own `locale` setting.
 
 ## Consequences
 
@@ -44,7 +50,7 @@ Introduce a **shared presenter** and make it the single home of display logic.
   automated test surface — only their native rendering, verified visually against
   the mockups and by running.
 - **Supersedes ADR 0004's** "stdout = a single `UsageSnapshot` JSON": stdout is now
-  the `{ version, snapshot, view }` envelope. stderr/exit-code contract unchanged.
+  the `{ version, locale, snapshot, view }` envelope. stderr/exit-code contract unchanged.
 - The presenter that the GNOME tickets planned to build inside the GNOME package
   moves to the shared package; GNOME and the sidecar both depend on it.
 - `CONTEXT.md` gains the presenter/`ViewModel`/envelope vocabulary.

@@ -15,6 +15,13 @@ export interface SidecarEnvelope {
    * client can reject an envelope it was not built to parse.
    */
   version: number;
+  /**
+   * The BCP-47 locale the `view` strings were rendered in (the resolved
+   * `--locale`, English by default). Native clients re-derive their live-tick
+   * strings in this same locale so the baked and live text always agree
+   * (spec #48). Additive/optional so older clients can ignore it.
+   */
+  locale: string;
   snapshot: UsageSnapshot;
   view: WidgetView;
 }

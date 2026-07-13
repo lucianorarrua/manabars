@@ -14,7 +14,7 @@
  */
 
 import { CONTRACT_VERSION, createManabars, type Ports } from "@manabars/core";
-import { presentWidget } from "@manabars/presenter";
+import { DEFAULT_LOCALE, presentWidget } from "@manabars/presenter";
 import { parseConfig } from "./config.js";
 import type { SidecarEnvelope } from "./envelope.js";
 
@@ -40,7 +40,10 @@ export async function main(
     const now = new Date(snapshot.generatedAt);
     const view = presentWidget(snapshot, { ...config.ui, now });
 
-    const envelope: SidecarEnvelope = { version: CONTRACT_VERSION, snapshot, view };
+    // Echo the resolved locale (the presenter's own English default when unset) so
+    // native clients re-derive their live-tick strings in the same language (#48).
+    const locale = config.ui.locale ?? DEFAULT_LOCALE;
+    const envelope: SidecarEnvelope = { version: CONTRACT_VERSION, locale, snapshot, view };
     stdout(`${JSON.stringify(envelope)}\n`);
     return 0;
   } catch (error) {
