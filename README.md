@@ -290,6 +290,9 @@ Todavía no implementado (ver [Build → macOS](#macos)).
 
 ## Diseño y decisiones
 
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — mapa de arquitectura para
+  contribuidores (componentes, relaciones y la idea detrás de la estructura),
+  con diagramas. **Empezá por acá si querés colaborar.** (En inglés.)
 - [`proposal.md`](proposal.md) — propuesta técnica (arquitectura, stack, porqués).
 - [`CONTEXT.md`](CONTEXT.md) — glosario del dominio (vocabulario compartido).
 - [`docs/adr/`](docs/adr/) — decisiones de arquitectura (ADRs), una por decisión.

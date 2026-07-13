@@ -11,6 +11,15 @@ Guidance for AI agents working in this repository.
 This split keeps the codebase and its documentation in a single, universal language
 while the day-to-day collaboration happens in the user's preferred language.
 
+## Keep `docs/ARCHITECTURE.md` in sync
+
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) is the contributor-facing map of the
+project: components, how they relate, and the reasoning behind the structure.
+**Whenever you add or modify an ADR in `docs/adr/`, or make any architectural
+decision or structural change (new package, moved responsibility, changed contract
+or seam), update `docs/ARCHITECTURE.md` in the same change** — diagrams, tables, and
+ADR links included. It must never lag behind the ADRs or the actual code structure.
+
 ## UI fidelity — match the mockups
 
 Each platform ships a `design/mockup.html` under
