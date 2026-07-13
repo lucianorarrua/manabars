@@ -46,7 +46,7 @@ export type UsageItem = {
   resetsAt: string | null;
   /**
    * Length of the resetting window in seconds — the same duration the core uses
-   * to compute pace, surfaced so any UI can render a "ventana 5h/7d" hint.
+   * to compute pace, surfaced so any UI can render a "window 5h/7d" hint.
    * `null`/absent for items with no window (e.g. credits).
    */
   windowSeconds?: number | null;

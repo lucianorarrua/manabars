@@ -41,9 +41,9 @@ export interface BarView {
   color: Severity;
   /** "58%" for percent items, "$12.5" / "2 / 5" for amount items. */
   readout: string;
-  /** "Reinicia en 3h 12m" (short) | "Reinicia dom 00:00 · 4d 9h" (long). */
+  /** "Resets in 3h 12m" (short) | "Resets Sun 00:00 · 4d 9h" (long). */
   resetText: string | null;
-  /** "ventana 5h" | "ventana 7d"; `null` when the item has no window. */
+  /** "window 5h" | "window 7d"; `null` when the item has no window. */
   windowHint: string | null;
 }
 
@@ -78,13 +78,13 @@ export interface ProviderView {
  * layer that only paints them.
  */
 export interface PopupView {
-  /** Popup title, "USO DE IA". */
+  /** Popup title, "MANABARS". */
   title: string;
-  /** "act. hace 12s", from the oldest provider fetch. */
+  /** "upd. 12s ago", from the oldest provider fetch. */
   freshnessText: string;
-  /** "Actualizar todo" action label. */
+  /** "Refresh all" action label. */
   refreshLabel: string;
-  /** "Preferencias" action label. */
+  /** "Preferences" action label. */
   prefsLabel: string;
   providers: ProviderView[];
 }

@@ -58,7 +58,7 @@ public partial class FlyoutWindow : Window
         }
     }
 
-    /// <summary>Raised by the footer "Actualizar todo" button (forces a full refresh).</summary>
+    /// <summary>Raised by the footer "Refresh all" button (forces a full refresh).</summary>
     public event EventHandler? RefreshRequested;
 
     /// <summary>Raised when the flyout is opened, so the app can refresh on open.</summary>

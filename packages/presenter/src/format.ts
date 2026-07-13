@@ -35,7 +35,7 @@ const SECONDS_PER_DAY = 86400;
 /** Windows at or below this are "short" → relative-only reset text. */
 const SHORT_WINDOW_SECONDS = SECONDS_PER_DAY;
 
-/** "ventana 5h" / "window 7d" / "ventana 30m" — `null` when there is no window. */
+/** "window 5h" / "window 7d" / "window 30m" — `null` when there is no window. */
 export function windowHint(
   windowSeconds: number | null | undefined,
   messages: Messages,
@@ -51,8 +51,8 @@ function formatWindowLength(seconds: number): string {
 }
 
 /**
- * The reset line for a bar. Short windows read relative ("Reinicia en 3h 12m");
- * long ones read absolute + relative ("Reinicia dom 00:00 · 4d 9h"), per the
+ * The reset line for a bar. Short windows read relative ("Resets in 3h 12m");
+ * long ones read absolute + relative ("Resets Sun 00:00 · 4d 9h"), per the
  * mockup. `null` when the item never resets (e.g. credits).
  */
 export function resetText(args: {

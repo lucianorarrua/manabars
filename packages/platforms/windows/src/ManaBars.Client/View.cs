@@ -44,7 +44,7 @@ public sealed record BarView
     /// snapshot item's <c>resetsAt</c>/<c>windowSeconds</c>.</summary>
     public string? ResetText { get; init; }
 
-    /// <summary>"ventana 5h" / "ventana 7d"; static, safe to render verbatim.</summary>
+    /// <summary>"window 5h" / "window 7d"; static, safe to render verbatim.</summary>
     public string? WindowHint { get; init; }
 }
 
