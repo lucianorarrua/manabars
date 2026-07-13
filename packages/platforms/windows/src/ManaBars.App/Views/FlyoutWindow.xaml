@@ -5,6 +5,7 @@
         xmlns:views="clr-namespace:ManaBars.App.Views"
         xmlns:vm="clr-namespace:ManaBars.App.ViewModels"
         xmlns:controls="clr-namespace:ManaBars.App.Controls"
+        xmlns:res="clr-namespace:ManaBars.App.Resources"
         Title="ManaBars"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -231,12 +232,12 @@
         <ui:Button Grid.Column="1"
                    Margin="8,0,0,0"
                    Click="OnPreferencesClick"
-                   ToolTip="Preferencias"
+                   ToolTip="{x:Static res:Strings.FlyoutPreferencesTooltip}"
                    Icon="{ui:SymbolIcon Settings24}" />
         <ui:Button Grid.Column="2"
                    Margin="8,0,0,0"
                    Click="OnThemeToggleClick"
-                   ToolTip="Cambiar tema"
+                   ToolTip="{x:Static res:Strings.FlyoutThemeToggleTooltip}"
                    Icon="{ui:SymbolIcon WeatherSunny24}" />
       </Grid>
     </StackPanel>
