@@ -16,7 +16,7 @@ import {
   severityFromStatus,
   windowHint,
 } from "./format.js";
-import { type Messages, catalogFor } from "./messages.js";
+import { DEFAULT_LOCALE, type Messages, catalogFor } from "./messages.js";
 import type {
   BarView,
   OrbView,
@@ -33,7 +33,7 @@ export function presentWidget(snapshot: UsageSnapshot, config: UiConfig): Widget
   const timeZone = config.timeZone ?? DEFAULT_TIME_ZONE;
   // `catalogFor` applies the English default when no locale is configured (#46).
   const messages = catalogFor(config.locale);
-  const locale = config.locale ?? "en";
+  const locale = config.locale ?? DEFAULT_LOCALE;
   const ctx = { now: config.now, timeZone, locale, messages };
 
   const providers = snapshot.providers.map((p) => presentProvider(p, ctx, config.orbWindow));
