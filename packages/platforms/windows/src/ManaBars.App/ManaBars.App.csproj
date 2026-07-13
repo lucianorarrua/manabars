@@ -16,6 +16,9 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>ManaBars.App</RootNamespace>
     <AssemblyName>ManaBars.App</AssemblyName>
+    <!-- English is the default UI language: the neutral .resx holds English, so any
+         non-es culture resolves to it without probing for an en satellite (#50). -->
+    <NeutralResourcesLanguage>en</NeutralResourcesLanguage>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\manabars.ico</ApplicationIcon>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
