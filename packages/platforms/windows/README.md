@@ -54,10 +54,10 @@ The WPF app needs the bundled sidecar; build it first (see
 dotnet run --project src/ManaBars.App/ManaBars.App.csproj
 ```
 
-Right-click the tray icon for **Actualizar todo**, **Ajustes…** (the Win11-style
+Right-click the tray icon for **Refresh all**, **Settings…** (the Win11-style
 settings window: principal provider, panel label, orb window, poll interval,
-theme, autostart, and per-provider on/off + credential-path overrides) and
-**Salir**. Settings persist to `%APPDATA%\ManaBars\settings.json` and apply live;
+theme, language, autostart, and per-provider on/off + credential-path overrides) and
+**Exit**. Settings persist to `%APPDATA%\ManaBars\settings.json` and apply live;
 theme `auto` follows the Windows theme at runtime. Autostart uses the per-user
 `Run` key.
 

@@ -49,7 +49,7 @@ adapters, rendered as-is by dumb UIs.
   (Claude). UIs never recompute it.
 - Each windowed item also carries **`windowSeconds`** — the window's length in
   seconds, the same duration used for pace — so a UI can label the window
-  ("ventana 5h / 7d") without re-deriving it. The Anthropic adapter fills it by
+  ("window 5h / 7d") without re-deriving it. The Anthropic adapter fills it by
   inference (per window name); the Codex adapter reads `limit_window_seconds`.
   Items with no window (credits) carry `null`. Additive; the contract stays
   version 1.

@@ -1,9 +1,9 @@
 /**
  * Renders a `PopupView` into the indicator's PopupMenu: a header with the
- * "act. hace Xs" freshness, one collapsible accordion row per provider
+ * "upd. Xs ago" freshness, one collapsible accordion row per provider
  * (collapsed header = logo + brand-colored name + plan chip + a mana orb +
  * remaining %; expanded = every item as a *draining* mana bar with reset &
- * window hints), stale/error states, and the "Actualizar todo" action.
+ * window hints), stale/error states, and the "Refresh all" action.
  *
  * Everything reads the same "remaining" idiom (orb, bars and % all show what is
  * left). The orb only lives in the collapsed header; the expanded body is bars.

@@ -46,7 +46,7 @@ public sealed class BarViewModel : ObservableObject
     public GridLength FillStar { get; }
     public GridLength RestStar { get; }
 
-    /// <summary>The live "Reinicia en …" line; <c>null</c> for items that never reset.</summary>
+    /// <summary>The live "Resets in …" line; <c>null</c> for items that never reset.</summary>
     public string? ResetText
     {
         get => _resetText;
