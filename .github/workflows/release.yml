@@ -1,0 +1,238 @@
+# Build the downloadable artifacts for a tagged release and publish them.
+#
+# The git tag is the only place a version is declared (`v0.2.1`);
+# scripts/stamp-version.mjs derives every other shape from it. Nothing here is a
+# new build — it is the manual sequence documented in the README, run on a clean
+# machine per platform:
+#
+#   GNOME    → manabars@lucianorarrua.github.io.shell-extension.zip
+#   Windows  → ManaBars-<version>-win-x64.zip     (portable, self-contained)
+#              ManaBars-Setup-<version>.exe        (per-user installer)
+#
+# macOS is not implemented yet (#24, #30-#32), so it contributes no artifact.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, e.g. 0.2.1 (dry run — no release is published)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      semver: ${{ steps.v.outputs.semver }}
+      gnome_version: ${{ steps.v.outputs.gnome_version }}
+      assembly_version: ${{ steps.v.outputs.assembly_version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Derive version from the tag
+        id: v
+        run: >
+          node scripts/stamp-version.mjs
+          "${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}"
+          --dry-run
+
+  gnome:
+    name: GNOME extension
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install glib-compile-schemas
+        run: sudo apt-get update && sudo apt-get install -y libglib2.0-bin
+
+      - run: pnpm install --frozen-lockfile
+
+      # Writes metadata.json's `version` (integer) and `version-name` before the
+      # build copies it into the bundle.
+      - name: Stamp version
+        run: node scripts/stamp-version.mjs "${{ needs.version.outputs.semver }}"
+
+      - name: Build extension
+        run: |
+          pnpm --filter @manabars/core build
+          pnpm --filter @manabars/gnome build
+
+      # The zip's root must be the extension itself (metadata.json at top level),
+      # which is exactly the shape of dist-ext/ — that is what
+      # `gnome-extensions install` expects.
+      - name: Pack
+        run: |
+          mkdir -p artifacts
+          cd packages/platforms/gnome/dist-ext
+          zip -qr "$GITHUB_WORKSPACE/artifacts/manabars@lucianorarrua.github.io.shell-extension.zip" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gnome
+          path: artifacts/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows app
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The sidecar is compiled with `bun build --compile`.
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - run: pnpm install --frozen-lockfile
+
+      # Order matters: the sidecar bundles the core's dist, and the app's .csproj
+      # only copies the sidecar next to itself if it already exists.
+      - name: Build core + sidecar
+        run: |
+          pnpm --filter @manabars/core build
+          pnpm --filter @manabars/sidecar build
+
+      - name: Check the sidecar was produced
+        run: Test-Path packages/sidecar/dist/manabars-sidecar.exe -PathType Leaf
+        shell: pwsh
+
+      # Self-contained: the user needs no .NET runtime installed. Single-file keeps
+      # the folder readable (the app exe plus its logos\ and sidecar\ content).
+      # No trimming — WPF's reflection over XAML does not survive it.
+      - name: Publish
+        run: >
+          dotnet publish packages/platforms/windows/src/ManaBars.App/ManaBars.App.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:Version=${{ needs.version.outputs.semver }}
+          -p:FileVersion=${{ needs.version.outputs.assembly_version }}
+          -p:AssemblyVersion=${{ needs.version.outputs.assembly_version }}
+          -p:DebugType=none
+          -o dist-app
+
+      - name: Package the portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Compress-Archive -Path dist-app\* `
+            -DestinationPath "artifacts\ManaBars-${{ needs.version.outputs.semver }}-win-x64.zip"
+
+      # Inno Setup ships on the windows runner image most of the time; install it
+      # when it does not, so the job never depends on the image's contents.
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
+            "/DAppVersion=${{ needs.version.outputs.semver }}" `
+            "/DSourceDir=$PWD\dist-app" `
+            packages\platforms\windows\installer\ManaBars.iss
+          Copy-Item packages\platforms\windows\installer\Output\*.exe artifacts\
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: artifacts/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    # A workflow_dispatch run only builds the artifacts (they stay downloadable
+    # from the run) — publishing a release needs a real tag.
+    if: github.event_name == 'push'
+    needs: [version, gnome, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # "How do I install this?" first, then the changelog. The generate-notes API
+      # groups the merged PRs using .github/release.yml, the same as the button in
+      # the GitHub UI.
+      - name: Compose the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.semver }}
+        run: |
+          cat > notes.md <<EOF
+          ## Install
+
+          **GNOME 50 (Linux)** — download \`manabars@lucianorarrua.github.io.shell-extension.zip\`, then:
+
+          \`\`\`bash
+          gnome-extensions install --force manabars@lucianorarrua.github.io.shell-extension.zip
+          gnome-extensions enable manabars@lucianorarrua.github.io
+          \`\`\`
+
+          Log out and back in (Wayland cannot reload the shell live) and the orb appears in the top bar.
+
+          **Windows 11 (x64)** — run \`ManaBars-Setup-${VERSION}.exe\` (per-user install, no admin rights),
+          or unzip \`ManaBars-${VERSION}-win-x64.zip\` and run \`ManaBars.App.exe\` from anywhere.
+          Both bundle the .NET runtime and the sidecar; nothing else to install.
+          The binaries are **not code-signed**, so SmartScreen will ask: *More info → Run anyway*.
+
+          Verify a download against \`SHA256SUMS.txt\` if you want to.
+
+          ---
+
+          EOF
+          gh api --method POST "repos/${{ github.repository }}/releases/generate-notes" \
+            -f tag_name="${{ github.ref_name }}" --jq .body >> notes.md
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${{ github.ref_name }}"
+          --title "ManaBars ${{ needs.version.outputs.semver }}"
+          --notes-file notes.md
+          ${{ needs.version.outputs.prerelease == 'true' && '--prerelease' || '' }}
+          artifacts/*

@@ -112,7 +112,36 @@ paints it (see [ADR 0004](docs/adr/0004-platform-delivery.md) and
 [ADR 0007](docs/adr/0007-shared-presenter-and-sidecar-envelope.md)). Each platform only
 contributes the presentation layer.
 
+## Install (from a release)
+
+The quickest path: grab the artifact for your platform from
+[Releases](https://github.com/lucianorarrua/manabars/releases) — no clone, no
+toolchain. Everything is bundled ([ADR 0008](docs/adr/0008-release-artifacts.md)).
+
+**GNOME 50 (Linux)** — `manabars@lucianorarrua.github.io.shell-extension.zip`:
+
+```bash
+gnome-extensions install --force manabars@lucianorarrua.github.io.shell-extension.zip
+gnome-extensions enable manabars@lucianorarrua.github.io
+```
+
+Log out and back in (Wayland cannot reload the shell live); the orb appears in the
+top bar. Requires GNOME Shell 50.
+
+**Windows 11 (x64)** — either `ManaBars-Setup-<version>.exe` (per-user install, no
+admin rights, Start-menu entry and uninstaller) or `ManaBars-<version>-win-x64.zip`
+(portable: unzip and run `ManaBars.App.exe`). Both carry the .NET runtime and the
+sidecar. The binaries are **not code-signed**, so SmartScreen asks for a
+confirmation the first time: *More info → Run anyway*.
+
+**macOS** — not yet; see [macOS](#macos) below.
+
+Each release also ships `SHA256SUMS.txt` if you want to verify a download.
+
 ## Build and installation
+
+Building from source is the contributor path — for just *using* ManaBars, see
+[Install (from a release)](#install-from-a-release) above.
 
 Common requirement: Node + `pnpm` (`pnpm install` once).
 
@@ -288,6 +317,23 @@ against `design/mockup.html` on a Windows PC.
 
 Not yet implemented (see [Build → macOS](#macos)).
 
+### Releasing
+
+Every push and PR runs [CI](.github/workflows/ci.yml): typecheck, the Vitest suites,
+the xUnit client tests and a GNOME build. Cutting a release is then just a tag:
+
+```bash
+git tag v0.2.1 && git push origin v0.2.1
+```
+
+[`release.yml`](.github/workflows/release.yml) builds the GNOME zip on Linux and the
+Windows portable zip + installer on Windows, then publishes the release with
+checksums and auto-generated notes. The tag is the **only** place a version is
+declared — `scripts/stamp-version.mjs` derives GNOME's integer `version` /
+`version-name` and the .NET `AssemblyVersion` from it, so nothing in the tree is
+hand-bumped. To exercise the pipeline without publishing, run the workflow manually
+(`workflow_dispatch`) with a version: it builds every artifact and creates no release.
+
 ## Design and decisions
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — architecture map for
@@ -307,7 +353,9 @@ Not yet implemented (see [Build → macOS](#macos)).
 - [x] `sidecar`: core + presenter → executable with envelope `{ version, snapshot, view }` (#26)
 - [x] Windows: C# sidecar client layer — spawn + envelope parsing + live-time (#27)
 - [x] Windows: WPF UI (tray orb + flyout, settings/theme/autostart) (#28/#29)
-- [ ] GNOME extension packaging (`.shell-extension.zip` for distribution)
+- [x] Release pipeline: CI + per-platform artifacts on a tag (GNOME zip, Windows installer/portable)
+- [ ] Publish the extension on extensions.gnome.org
+- [ ] Code-signed Windows binaries (no SmartScreen warning)
 - [ ] macOS UI on the same core
 
 ## Credits

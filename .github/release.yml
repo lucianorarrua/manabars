@@ -1,0 +1,22 @@
+# Grouping for GitHub's auto-generated release notes. The repo uses conventional
+# commits for PR titles (`feat(gnome): …`, `fix: …`), but titles are not labels, so
+# the buckets key off labels where they exist and fall back to a catch-all.
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+  categories:
+    - title: Features
+      labels:
+        - enhancement
+        - feature
+    - title: Fixes
+      labels:
+        - bug
+        - fix
+    - title: Docs
+      labels:
+        - documentation
+    - title: Other changes
+      labels:
+        - "*"

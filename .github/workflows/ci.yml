@@ -1,0 +1,91 @@
+# Gate for every push and PR: the pure logic is unit-tested, and each platform's
+# build is exercised so a release tag never discovers a broken build for the first
+# time. Only the testable seams run here — the native UIs are verified by eye
+# against their design/mockup.html (see AGENTS.md), not by CI.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typescript:
+    name: TypeScript (core · presenter · sidecar)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # presenter and sidecar resolve `@manabars/core` through its `exports`, which
+      # point at dist/ — so the core's declarations have to exist before anything
+      # else can be typechecked or run.
+      - name: Build the core
+        run: pnpm --filter @manabars/core build
+
+      - name: Typecheck
+        run: pnpm -r typecheck
+
+      - name: Test
+        run: pnpm -r test
+
+  gnome:
+    name: GNOME extension builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # build.mjs compiles the GSettings schema into the bundle.
+      - name: Install glib-compile-schemas
+        run: sudo apt-get update && sudo apt-get install -y libglib2.0-bin
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build extension
+        run: |
+          pnpm --filter @manabars/core build
+          pnpm --filter @manabars/gnome build
+
+      # The shell only loads a bundle that has metadata.json and a compiled schema.
+      - name: Check the bundle is installable
+        run: |
+          cd packages/platforms/gnome/dist-ext
+          test -f metadata.json
+          test -f extension.js
+          test -f prefs.js
+          test -f schemas/gschemas.compiled
+
+  dotnet:
+    name: .NET client layer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      # ManaBars.Client targets net8.0 (no WPF), so it tests on Linux. The WPF app
+      # is Windows-only and is built in the release workflow.
+      - name: Test ManaBars.Client
+        run: dotnet test packages/platforms/windows/test/ManaBars.Client.Tests/ManaBars.Client.Tests.csproj -c Release
