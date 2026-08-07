@@ -63,12 +63,19 @@
     Bundle the sidecar executable when it has been built (packages/sidecar/dist).
     It is a git-ignored build artifact, so this is a soft dependency: the app still
     builds without it and reports a spawn error at runtime until it is present.
+
+    ExcludeFromSingleFile keeps it a real file next to the app in a single-file
+    publish. Without it, `IncludeNativeLibrariesForSelfExtract` swallows the
+    sidecar into the bundle and it is extracted to a temp dir, where
+    SidecarLocator — which probes `AppContext.BaseDirectory\sidecar\` — cannot
+    find it, so a released build would never reach the sidecar.
   -->
   <ItemGroup>
     <Content Include="..\..\..\..\sidecar\dist\manabars-sidecar.exe"
              Condition="Exists('..\..\..\..\sidecar\dist\manabars-sidecar.exe')"
              Link="sidecar\manabars-sidecar.exe"
-             CopyToOutputDirectory="PreserveNewest" />
+             CopyToOutputDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
   </ItemGroup>
 
 </Project>
