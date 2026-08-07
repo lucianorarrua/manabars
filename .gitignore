@@ -6,9 +6,13 @@ node_modules/
 # Build output
 dist/
 dist-ext/
+dist-app/
 build/
 out/
 *.tsbuildinfo
+
+# Release packaging (Inno Setup output)
+packages/platforms/windows/installer/Output/
 
 # .NET (Windows/macOS sidecar clients)
 bin/

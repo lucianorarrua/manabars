@@ -158,6 +158,33 @@ packages/core/src/
   working ([ADR 0002](adr/0002-credential-write-back.md)). Credentials never
   leave the machine except to the provider's own endpoints.
 
+## Distribution
+
+The same "fat core, thin UI" split decides what a *shipped* unit looks like: GNOME
+bundles the shared logic in-process, so its artifact is the extension zip; Windows
+consumes the logic through the sidecar, so the sidecar executable travels inside the
+app bundle. There is no single build host either — WPF needs Windows,
+`glib-compile-schemas` needs Linux.
+
+```mermaid
+flowchart LR
+    TAG["git tag vX.Y.Z"] --> STAMP["stamp-version.mjs<br/>the only version source"]
+    STAMP --> L["ubuntu-latest<br/>core → gnome build"]
+    STAMP --> W["windows-latest<br/>core → sidecar → dotnet publish"]
+    L --> ZIP["…shell-extension.zip"]
+    W --> PZIP["ManaBars-vX.Y.Z-win-x64.zip"]
+    W --> EXE["ManaBars-Setup-vX.Y.Z.exe"]
+    ZIP --> REL["GitHub release<br/>+ SHA256SUMS.txt"]
+    PZIP --> REL
+    EXE --> REL
+```
+
+Cutting a release is pushing a tag; `.github/workflows/release.yml` does the rest,
+and `.github/workflows/ci.yml` gates every push and PR beforehand so the tag is never
+the first build attempt. The artifacts are unsigned and macOS ships nothing until
+#24/#30-#32 land — see [ADR 0008](adr/0008-release-artifacts.md) for why each
+artifact has the shape it does.
+
 ## Why this shape — the rules of thumb
 
 When contributing, these are the invariants to preserve:
