@@ -122,8 +122,11 @@ jobs:
           pnpm --filter @manabars/sidecar build
 
       - name: Check the sidecar was produced
-        run: Test-Path packages/sidecar/dist/manabars-sidecar.exe -PathType Leaf
         shell: pwsh
+        run: |
+          if (-not (Test-Path packages/sidecar/dist/manabars-sidecar.exe -PathType Leaf)) {
+            throw "bun did not produce packages/sidecar/dist/manabars-sidecar.exe"
+          }
 
       # Self-contained: the user needs no .NET runtime installed. Single-file keeps
       # the folder readable (the app exe plus its logos\ and sidecar\ content).
@@ -139,6 +142,24 @@ jobs:
           -p:AssemblyVersion=${{ needs.version.outputs.assembly_version }}
           -p:DebugType=none
           -o dist-app
+
+      # The app resolves both of these from AppContext.BaseDirectory at runtime, so
+      # they have to be real files next to the exe — not swallowed into the
+      # single-file bundle. A publish that "succeeds" without them ships an app
+      # that can never reach the sidecar.
+      - name: Check the publish output is complete
+        shell: pwsh
+        run: |
+          $missing = @(
+            "dist-app\ManaBars.App.exe",
+            "dist-app\sidecar\manabars-sidecar.exe",
+            "dist-app\logos\anthropic-symbolic.svg"
+          ) | Where-Object { -not (Test-Path $_ -PathType Leaf) }
+          if ($missing) { throw "missing from the publish output: $($missing -join ', ')" }
+          Get-ChildItem dist-app -Recurse -File |
+            Select-Object @{n="file";e={$_.FullName.Replace("$PWD\dist-app\","")}},
+                          @{n="MB";e={[math]::Round($_.Length / 1MB, 1)}} |
+            Format-Table -AutoSize
 
       - name: Package the portable zip
         shell: pwsh
