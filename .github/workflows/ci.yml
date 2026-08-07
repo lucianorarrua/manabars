@@ -30,6 +30,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # presenter and sidecar resolve `@manabars/core` through its `exports`, which
+      # point at dist/ — so the core's declarations have to exist before anything
+      # else can be typechecked or run.
+      - name: Build the core
+        run: pnpm --filter @manabars/core build
+
       - name: Typecheck
         run: pnpm -r typecheck
 
