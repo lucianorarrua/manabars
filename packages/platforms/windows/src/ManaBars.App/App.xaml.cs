@@ -106,6 +106,12 @@ public partial class App : Application
         _usageService = new UsageService(() => _config);
         _usageService.Updated += OnUsageUpdated;
 
+        // Claim MainWindow with the hidden host *before* any visible window exists:
+        // WPF hands MainWindow to the first window constructed, and WPF-UI repaints
+        // precisely that window opaquely on every theme apply. The flyout is
+        // transparent, so it must never be the one.
+        MainWindow = ThemeService.EnsureHostWindow();
+
         // Seed with the configured locale; each envelope then re-syncs it (#48).
         _flyoutViewModel = new FlyoutViewModel(TimeZoneInfo.Local, LiveTimeCatalog.ToCulture(_config.Locale));
         _flyout = new FlyoutWindow

@@ -36,7 +36,7 @@ public static class ThemeService
                 // theme toggle) don't stack duplicate hooks.
                 Unwatch();
                 ApplicationThemeManager.ApplySystemTheme();
-                SystemThemeWatcher.Watch(WatchWindow());
+                SystemThemeWatcher.Watch(EnsureHostWindow());
                 break;
         }
     }
@@ -45,8 +45,14 @@ public static class ThemeService
     /// The hidden, never-shown top-level window the watcher hooks. It still receives
     /// the broadcast <c>WM_SETTINGCHANGE</c> that signals a Windows theme change, so
     /// "auto" keeps reacting — without letting the watcher touch the flyout.
+    ///
+    /// It doubles as the app's <see cref="Application.MainWindow"/>: WPF-UI's
+    /// <c>WindowBackgroundManager.UpdateBackground</c> repaints exactly one window per
+    /// theme apply — <c>MainWindow</c> — so this decoy absorbs that too, and the
+    /// transparent flyout is never the target. WPF would otherwise make the flyout
+    /// <c>MainWindow</c> simply for being the first window constructed.
     /// </summary>
-    private static Window WatchWindow()
+    public static Window EnsureHostWindow()
     {
         if (_watchWindow is null)
         {
